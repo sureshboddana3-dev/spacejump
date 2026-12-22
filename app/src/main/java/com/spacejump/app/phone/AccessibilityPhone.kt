@@ -7,14 +7,12 @@ import android.accessibilityservice.GestureDescription
 import android.content.Intent
 import android.net.Uri
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.os.SystemClock
-import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -23,14 +21,12 @@ import com.spacejump.app.agent.AppMatch
 import com.spacejump.app.agent.Guard
 import com.spacejump.app.model.Dir
 import com.spacejump.app.model.Move
-import com.spacejump.app.model.Looks
 import com.spacejump.app.model.Screen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
