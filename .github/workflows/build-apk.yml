@@ -76,21 +76,21 @@ jobs:
           PY
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "SpaceJump-Private-${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Jarvis-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SpaceJump-Private-${{ github.run_number }}
-          path: SpaceJump-Private-${{ github.run_number }}.apk
+          name: Jarvis-${{ github.run_number }}
+          path: Jarvis-${{ github.run_number }}.apk
 
       # Published so the phone can download it straight from the release page, with no login.
       - name: Publish the APK as a release asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: private-${{ github.run_number }}
-          name: SpaceJump Private build ${{ github.run_number }}
+          name: Jarvis build ${{ github.run_number }}
           body: |
             Open this page on your phone, tap the APK below to download it, then open it to install.
-            Debug-signed private build: no screenshot, no image in any request, one allowed host.
-          files: SpaceJump-Private-${{ github.run_number }}.apk
+            Debug-signed private build of Jarvis: no screenshot, no image in any request, one allowed host.
+          files: Jarvis-${{ github.run_number }}.apk
           make_latest: true
