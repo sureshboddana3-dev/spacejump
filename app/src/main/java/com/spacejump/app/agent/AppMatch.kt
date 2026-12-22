@@ -222,7 +222,7 @@ object AppMatch {
         if (scored.isEmpty()) return Result.None
         val best = scored.first()
         val ties = scored.filter { it.second == best.second }.map { it.first }.distinctBy { it.pkg }
-        return if (ties.size == 1) Result.Found(best.first()) else Result.Unsure(shortest(ties).take(3))
+        return if (ties.size == 1) Result.Found(best.first) else Result.Unsure(shortest(ties).take(3))
     }
 
     /** Letters that may differ: none on short names, about one in four on long ones. */
