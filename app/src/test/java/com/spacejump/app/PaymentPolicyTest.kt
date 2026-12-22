@@ -13,7 +13,7 @@ class PaymentPolicyTest {
     private fun screen(label: String) = Screen(100, 100, listOf(
         Element(1, "button", label, "", 0, 0, 50, 50, false, false),
         Element(2, "button", "Maps", "", 51, 51, 100, 100, false, false)
-    ), "Launcher", "home", false, null, 1)
+    ), "Launcher", "home", false, 1L)
 
     @Test fun protectedApps() {
         for (pkg in listOf("com.google.android.apps.nbu.paisa.user", "com.phonepe.app",

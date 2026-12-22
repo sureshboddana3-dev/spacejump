@@ -56,8 +56,8 @@ class HostGuardTest {
                 Request.Builder()
                     .url("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")
                     .post(
-                        """{"messages":[{"role":"user","content":[{"type":"image_url",""" +
-                            """"image_url":{"url":"data:image/jpeg;base64,AA"}}]}]}""".toRequestBody()
+                        ("{\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"image_url\","
+                            + "\"image_url\":{\"url\":\"data:image/jpeg;base64,AA\"}}]}]}").toRequestBody()
                     )
                     .build()
             ).execute().close()
