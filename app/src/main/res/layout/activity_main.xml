@@ -286,6 +286,32 @@
             android:textColor="@color/text_faint"
             android:textSize="13sp" />
 
+        <!-- What the phone heard and what Jarvis made of it: small and quiet, so a command that
+             does nothing explains itself. -->
+        <TextView
+            android:id="@+id/diag_heard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textColor="@color/text_faint"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/diag_understood"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textColor="@color/text_muted"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/tips_group"
             android:layout_width="match_parent"

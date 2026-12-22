@@ -40,6 +40,12 @@ object SpeechModels {
     /** MB still to download, the voice detector included. */
     fun missingMb(context: Context, language: String): Int = missing(context, language).sumOf { it.sizeMb }
 
+    /** The Telugu model is on the phone. */
+    fun teluguReady(context: Context): Boolean = ModelStore(context).isReady(ModelCatalog.TELUGU)
+
+    /** The setting hears Telugu (everything but "English only"). */
+    fun wantsTelugu(language: String): Boolean = !language.startsWith("en")
+
     /** Sessions will listen with the models: they're on the phone and the switch is on. */
     fun inUse(context: Context): Boolean =
         SttPrefs(context).useModels && (SttEngine.englishEntry(context) != null || SttEngine.teluguEntry(context) != null)

@@ -44,6 +44,10 @@ class SpeechListener(
         const val RESTART_MS = 50L
         /** How long the words may stay the same before the sentence is taken as finished. */
         const val SENTENCE_GAP_MS = 1500L
+        /** Never switch language twice in quick succession: one sentence is enough to know. */
+        const val FLIP_EVERY_MS = 2500L
+        /** The language Auto last heard a sentence in. */
+        const val LAST_LANGUAGE = "auto_language"
     }
 
     private var recentSpeech: String? = null
@@ -161,8 +165,18 @@ class SpeechListener(
     private var offlineUsable = true
     /** Which of the setting's offline packs is being tried. */
     private var offlinePick = 0
-    /** In Auto, the language heard last: English to start with. */
-    private var autoLanguage = SpeechLanguage.listenAs(language)
+    /**
+     * In Auto, the language heard last: English to start with, or the one that worked in the
+     * session before, so a Telugu speaker doesn't have to be heard wrong once every time.
+     */
+    private var autoLanguage = when {
+        language != SpeechLanguage.AUTO -> SpeechLanguage.listenAs(language)
+        else -> context.getSharedPreferences("speech", Context.MODE_PRIVATE)
+            .getString(LAST_LANGUAGE, null) ?: SpeechLanguage.listenAs(language)
+    }
+    /** Sentences in a row where nothing was heard in the language being listened in. */
+    private var emptyInLanguage = 0
+    private var lastFlipAt = 0L
     /** The last words heard in this sentence, to notice when the speaker has gone quiet. */
     private var lastPartial = ""
 
@@ -176,10 +190,36 @@ class SpeechListener(
     /** In Auto, listen in the language the last sentence was in. */
     private fun followLanguage(text: String) {
         if (language != SpeechLanguage.AUTO) return
-        val next = LanguageGuess.next(autoLanguage, text) ?: return
-        autoLanguage = next
+        val next = LanguageGuess.next(autoLanguage, text)
+        if (next != null && next != autoLanguage) {
+            autoLanguage = next
+            offlinePick = 0
+            onNote(if (next == SpeechLanguage.TELUGU) "Heard Telugu, listening in Telugu" else "Heard English, listening in English")
+        }
+        rememberLanguage()
+    }
+
+    private fun rememberLanguage() {
+        if (language != SpeechLanguage.AUTO) return
+        context.getSharedPreferences("speech", Context.MODE_PRIVATE).edit()
+            .putString(LAST_LANGUAGE, autoLanguage).apply()
+    }
+
+    /**
+     * Nothing was heard in the language being listened in. In Auto the other language gets the
+     * next sentence: an English recognizer fed Telugu returns nothing at all, so waiting for it
+     * to hear a Telugu word first would never get there.
+     */
+    private fun flipLanguage(why: String): Boolean {
+        if (language != SpeechLanguage.AUTO) return false
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastFlipAt < FLIP_EVERY_MS) return false
+        lastFlipAt = now
+        autoLanguage = if (autoLanguage == SpeechLanguage.TELUGU) SpeechLanguage.ENGLISH_INDIA else SpeechLanguage.TELUGU
         offlinePick = 0
-        onNote(if (next == SpeechLanguage.TELUGU) "Heard Telugu, listening in Telugu" else "Heard English, listening in English")
+        emptyInLanguage = 0
+        onNote("$why, so I'm listening in ${if (autoLanguage == SpeechLanguage.TELUGU) "Telugu" else "English"}")
+        return true
     }
 
     private fun hasInternet(): Boolean {
@@ -319,6 +359,7 @@ class SpeechListener(
             val text = firstResult(partialResults)
             if (text.isNotBlank() && !ownVoice(text)) {
                 heardInSentence = true
+                emptyInLanguage = 0
                 onPartial(text)
                 if (text != lastPartial) {
                     lastPartial = text
@@ -342,6 +383,13 @@ class SpeechListener(
             } else if (text.isNotBlank() || heardInSentence) {
                 onFinal(text, guesses.map { it.trim() }.filter { it.isNotEmpty() && it != text }.take(3))
                 followLanguage(text)
+            } else {
+                // The recognizer finished with no words at all.
+                emptyInLanguage++
+                if (emptyInLanguage >= 2 && flipLanguage("Nothing heard in this language")) {
+                    restart(RESTART_MS, recreate = true)
+                    return
+                }
             }
             onSpeechEnd()
             heardInSentence = false
@@ -363,8 +411,25 @@ class SpeechListener(
             lastPartial = ""
             if (heardInSentence && speaking == null) onFinal("", emptyList())
             heardInSentence = false
-            if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+            if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                if (currentLanguage() == SpeechLanguage.TELUGU) {
+                    if (language == SpeechLanguage.AUTO) autoLanguage = SpeechLanguage.ENGLISH_INDIA
+                    onProblem(
+                        "This phone's speech recognizer can't hear Telugu. In Settings, open On-device speech " +
+                            "and download the Telugu model (about 137 MB) so Jarvis hears Telugu on the phone."
+                    )
+                    restart(RESTART_MS, recreate = true)
+                    return
+                }
+                onNote("The phone's recognizer doesn't have this language, listening again")
+            } else if (error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
                 onNote("Speech recognizer error $error, listening again")
+            }
+            if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) &&
+                !heardInSentence && flipLanguage("Nothing heard in this language")
+            ) {
+                restart(RESTART_MS, recreate = true)
+                return
             }
             if (ListenMode.packMissing(error) && mode == ListenMode.Mode.OFFLINE) {
                 val choices = SpeechLanguage.offlineChoices(language, autoLanguage)

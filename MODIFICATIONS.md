@@ -56,11 +56,38 @@ filling a form works by tapping and typing the elements the screen exposes, whic
    stays diffable against upstream. `agent/Guard.kt` now refuses its own accessibility entry by
    the name "Jarvis" and still by "spacejump".
 
+11. **Telugu speech** (2026-12-22): Auto used to start in English and switch to Telugu only after
+    hearing a Telugu word, which an English recognizer never produces from Telugu speech, so Telugu
+    came through as nothing at all. `speech/SpeechListener.kt` now switches to the other language
+    when a sentence in Auto hears nothing (twice in a row, at most every 2.5 s), remembers the
+    language that last worked across sessions, and says plainly when the phone's recognizer has no
+    Telugu. When the Telugu model is missing from the phone, `stt/ModelListener.kt` and
+    `service/SpaceJumpService.kt` say so in one line, spoken once per session, instead of hearing
+    only English and failing quietly.
+12. **App names** (2026-12-22): `agent/AppMatch.kt` now matches a spoken name by consonants
+    (Telugu spelling, "yutub" and "youtube" all meet), word by word against the parts of a label
+    ("play store"), and with a longer list of the names people use ("gpay", "insta", "hotstar").
+    Installed apps are still read through the existing `<queries>` MAIN/LAUNCHER element, so no new
+    permission was added.
+13. **Typing an ID** (2026-12-22): `agent/Typing.kt` (new) reads "type 45812 in the employee id
+    field" without the model and types it, and refuses a password, PIN, one-time code or card
+    number field. `model/Brief.kt` rule 14 now says an employee ID is not a secret and rule 20 no
+    longer hands all of signing in to the user, only the password. `agent/Guard.kt` no longer asks
+    for a yes when typing into a form whose button says "Submit"; a chat app's Send still asks.
+    `phone/AccessibilityPhone.kt` is unchanged: it still refuses real password fields.
+14. **What it heard** (2026-12-22): `agent/Diagnostics.kt` (new) holds the last recognised text and
+    what Jarvis made of it; `ui/MainActivity.kt` shows them as two small lines under the model name,
+    so a command that does nothing explains itself.
+
 ## Files changed
 
 Deleted: `app/src/main/java/com/spacejump/app/stt/core/GeminiEar.kt`
 
 Added: `app/src/main/java/com/spacejump/app/model/Net.kt`,
+`app/src/main/java/com/spacejump/app/agent/Typing.kt`,
+`app/src/main/java/com/spacejump/app/agent/Diagnostics.kt`,
+`app/src/test/java/com/spacejump/app/AppMatchTest.kt`,
+`app/src/test/java/com/spacejump/app/TypingTest.kt`,
 `app/src/test/java/com/spacejump/app/NoImageTest.kt`,
 `app/src/test/java/com/spacejump/app/HostGuardTest.kt`, `MODIFICATIONS.md`
 
@@ -77,6 +104,11 @@ Changed: `app/build.gradle.kts`, `.github/workflows/build-apk.yml`,
 `app/src/main/java/com/spacejump/app/phone/PhoneControl.kt`,
 `app/src/main/java/com/spacejump/app/phone/AccessibilityPhone.kt`,
 `app/src/main/java/com/spacejump/app/agent/Pilot.kt`,
+`app/src/main/java/com/spacejump/app/agent/AppMatch.kt`,
+`app/src/main/java/com/spacejump/app/agent/Guard.kt`,
+`app/src/main/java/com/spacejump/app/speech/SpeechListener.kt`,
+`app/src/main/java/com/spacejump/app/stt/SpeechModels.kt`,
+`app/src/main/res/layout/activity_main.xml`,
 `app/src/main/java/com/spacejump/app/stt/ModelListener.kt`,
 `app/src/main/java/com/spacejump/app/stt/ModelStore.kt`,
 `app/src/main/java/com/spacejump/app/stt/SttTestActivity.kt`,

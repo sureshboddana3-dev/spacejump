@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.spacejump.app.R
+import com.spacejump.app.agent.Diagnostics
 import com.spacejump.app.agent.Phase
 import com.spacejump.app.data.AppSettings
 import com.spacejump.app.data.SecretStore
@@ -53,6 +54,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var haloOuter: View
     private lateinit var haloInner: View
     private lateinit var modelsLine: TextView
+    private lateinit var diagHeard: TextView
+    private lateinit var diagUnderstood: TextView
     private lateinit var typeField: EditText
     /** A typed command that waits for the notification permission answer. */
     private var pendingTyped: String? = null
@@ -84,6 +87,8 @@ class MainActivity : AppCompatActivity() {
         haloOuter = findViewById(R.id.halo_outer)
         haloInner = findViewById(R.id.halo_inner)
         modelsLine = findViewById(R.id.models_line)
+        diagHeard = findViewById(R.id.diag_heard)
+        diagUnderstood = findViewById(R.id.diag_understood)
 
         findViewById<ImageButton>(R.id.settings).setOnClickListener { openSettings() }
         setupCard.setOnClickListener { openSettings() }
@@ -126,6 +131,8 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 launch { SessionBus.timeline.collect { renderTimeline(it) } }
+                launch { Diagnostics.heard.collect { renderDiagnostics() } }
+                launch { Diagnostics.understood.collect { renderDiagnostics() } }
             }
         }
     }
@@ -255,6 +262,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         modelsLine.text = Names.model(settings.brainModel)
+        renderDiagnostics()
+    }
+
+    /**
+     * The two quiet lines under the model: what the phone heard, and what Jarvis understood. They
+     * stay away until there is something to show, so a working session stays uncluttered.
+     */
+    private fun renderDiagnostics() {
+        if (!::diagHeard.isInitialized) return
+        val heard = Diagnostics.heard.value
+        val understood = Diagnostics.understood.value
+        diagHeard.text = if (heard.isEmpty()) "Heard: (nothing)" else "Heard: \u201C$heard\u201D"
+        diagHeard.visibility = if (heard.isEmpty() && understood.isEmpty()) View.GONE else View.VISIBLE
+        diagUnderstood.text = "Understood: $understood"
+        diagUnderstood.visibility = if (understood.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun renderTimeline(steps: List<Pair<String, String>>) {

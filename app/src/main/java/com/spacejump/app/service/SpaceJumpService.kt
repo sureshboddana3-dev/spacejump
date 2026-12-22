@@ -79,6 +79,8 @@ class SpaceJumpService : AccessibilityService() {
     private var overlay: StatusOverlay? = null
     private var typeBar: TypeBar? = null
     private var activity: SessionActivity? = null
+    /** The Telugu-not-set-up line is spoken once a session, not every time. */
+    private var teluguWarned = false
 
     private val stopReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -250,6 +252,7 @@ class SpaceJumpService : AccessibilityService() {
             onPartial = { text ->
                 heardSpeech()
                 SessionBus.heard.value = text
+                com.spacejump.app.agent.Diagnostics.onHeard(text)
                 statusOverlay.updateHeard(text)
                 agent.onHeard(text, final = false)
             },
@@ -257,6 +260,7 @@ class SpaceJumpService : AccessibilityService() {
                 if (text.isNotBlank()) {
                     heardSpeech()
                     SessionBus.heard.value = text
+                    com.spacejump.app.agent.Diagnostics.onHeard(text)
                     statusOverlay.updateHeard(text)
                 }
                 agent.onHeard(text, final = true, alsoHeard = others)
@@ -285,6 +289,7 @@ class SpaceJumpService : AccessibilityService() {
         val onPartialWords = { text: String ->
             heardSpeech()
             SessionBus.heard.value = text
+            com.spacejump.app.agent.Diagnostics.onHeard(text)
             statusOverlay.updateHeard(text)
             agent.onHeard(text, final = false)
         }
@@ -300,6 +305,23 @@ class SpaceJumpService : AccessibilityService() {
         if (useModels) {
             SessionBus.add("Speech stays on this phone: the downloaded models hear you, and no recording leaves the phone")
         }
+        // Telugu asked for but not hearable: one plain line, spoken once, instead of failing quietly.
+        val wantsTelugu = SpeechModels.wantsTelugu(settings.language)
+        val teluguReady = SpeechModels.teluguReady(this)
+        if (wantsTelugu && !teluguReady) {
+            val why = if (useModels) {
+                "The Telugu speech model isn't on this phone yet, so I can only hear English. " +
+                    "Settings, On-device speech, downloads it (about 137 MB)."
+            } else {
+                "Telugu: the phone's own recognizer may not hear it. In Settings, On-device speech, " +
+                    "download the English and Telugu models so Jarvis hears Telugu on the phone."
+            }
+            SessionBus.add(why)
+            if (!teluguWarned) {
+                teluguWarned = true
+                voice.say("Telugu isn't set up on this phone yet. I'll try my best in English.")
+            }
+        }
         val listener: Listening = if (useModels) ModelListener(
             context = this,
             language = settings.language,
@@ -309,6 +331,7 @@ class SpaceJumpService : AccessibilityService() {
                 if (text.isNotBlank()) {
                     heardSpeech()
                     SessionBus.heard.value = text
+                    com.spacejump.app.agent.Diagnostics.onHeard(text)
                     statusOverlay.updateHeard(text)
                 }
                 agent.onHeard(text, final = true, alsoHeard = others)
@@ -450,6 +473,7 @@ class SpaceJumpService : AccessibilityService() {
         SessionBus.running.value = false
         SessionBus.status.value = AgentStatus.idle
         SessionBus.heard.value = ""
+        com.spacejump.app.agent.Diagnostics.reset()
         SessionBus.add("Session stopped")
     }
 

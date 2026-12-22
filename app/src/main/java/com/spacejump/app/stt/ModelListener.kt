@@ -85,6 +85,14 @@ class ModelListener(
     override fun start() {
         if (running) return
         running = true
+        // Telugu asked for but not on the phone: say so in plain words instead of hearing only
+        // English and failing silently on Telugu speech.
+        if (language != "en-IN" && SttEngine.teluguEntry(context) == null) {
+            onNote(
+                "The Telugu speech model isn't on this phone yet, so I can only hear English. " +
+                    "Settings, On-device speech, downloads it (about 137 MB)."
+            )
+        }
         worker.execute {
             try {
                 val started = SystemClock.elapsedRealtime()

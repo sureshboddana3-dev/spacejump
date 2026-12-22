@@ -19,6 +19,15 @@ object Guard {
         "send", "post", "publish", "tweet", "reply", "comment", "submit", "upload", "share post",
     ).map { Words.of(it) }
 
+    /**
+     * The words that make typing-then-submit a send. "Submit" is not one of them: an ordinary form
+     * (an employee ID, a booking reference) has a Submit button, and typing into it is what the
+     * user asked for. A tap on Submit after a message was typed is still a send: see [tapRisk].
+     */
+    private val sending = listOf(
+        "send", "post", "publish", "tweet", "reply", "comment", "upload", "share post",
+    ).map { Words.of(it) }
+
     /** Starting a call reaches another person, like sending a message. */
     private val calling = listOf(
         "call", "voice call", "video call", "audio call", "dial", "start call", "call now",
@@ -160,7 +169,7 @@ object Guard {
         if (screen.pkg in chatApps || screen.pkgs.any { it in chatApps }) return true
         return screen.elements.any { e ->
             val w = Words.of(e.name) + Words.of(e.ref)
-            outgoing.any { Words.containsPhrase(w, it) } || money.any { Words.containsPhrase(w, it) }
+            sending.any { Words.containsPhrase(w, it) } || money.any { Words.containsPhrase(w, it) }
         }
     }
 }

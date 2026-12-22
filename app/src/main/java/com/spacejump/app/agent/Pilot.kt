@@ -9,6 +9,7 @@ import com.spacejump.app.memory.Recall
 import com.spacejump.app.model.Anchor
 import com.spacejump.app.model.Brief
 import com.spacejump.app.model.Dir
+import com.spacejump.app.model.Element
 import com.spacejump.app.model.Move
 import com.spacejump.app.model.MoveCodec
 import com.spacejump.app.model.PlanRequest
@@ -133,6 +134,8 @@ class Pilot(
         var askOnly = false
         /** A plain "open X" or "search for Y on X" that runs without the model. */
         var fast: FastPath.Ask? = null
+        /** A plain "type X in Y": typed without the model, so an ordinary ID is never refused. */
+        var typeAsk: Typing.Ask? = null
         /** The app a longer request ends with, opened before the model is asked. */
         var leadApp: String? = null
         /** Rounds in a row that changed nothing. */
@@ -332,9 +335,11 @@ class Pilot(
         when {
             command != null -> quick(command, heard)
             heard.isEmpty() -> {
+                Diagnostics.nothingHeard()
                 if (bound != null) settle(bound) else release()
             }
             bound == null && StatusQuestion.matches(heard) -> {
+                Diagnostics.onUnderstood("a question about the work")
                 answerStatus(heard)
                 release()
             }
@@ -357,6 +362,7 @@ class Pilot(
             }
             else -> {
                 heardLine(heard, typed)
+                understood(heard)
                 begin(heard, final = true, typed = typed)
             }
         }
@@ -590,6 +596,7 @@ class Pilot(
         val followsQuestion = amending && current?.askOnly == true && Words.of(heard).size <= 4
         target.askOnly = final && idle && (question || followsQuestion)
         target.fast = if (final && idle && !target.askOnly) FastPath.parse(heard) else null
+        target.typeAsk = if (final && idle && !target.askOnly && target.fast == null) Typing.parse(heard) else null
         target.leadApp = if (final && idle && !target.askOnly && target.fast == null && target.history.isEmpty()) {
             FastPath.leadApp(heard)
         } else {
@@ -648,6 +655,7 @@ class Pilot(
     }
 
     private fun quick(command: QuickCommand, heard: String) {
+        Diagnostics.onUnderstood("command: " + command.name.lowercase().replace('_', ' '))
         when (command) {
             QuickCommand.STOP -> {
                 halt("Stopped")
@@ -952,6 +960,10 @@ class Pilot(
 
     private suspend fun fly(m: Mission) {
         val budget = Budget()
+        m.typeAsk?.let { ask ->
+            m.typeAsk = null
+            if (quickType(m, ask, budget)) return
+        }
         m.fast?.let { ask ->
             m.fast = null
             if (quickPath(m, ask, budget)) return
@@ -1061,6 +1073,89 @@ class Pilot(
     }
 
     /**
+     * What the last sentence was understood as, for the line on the home screen. A plain app
+     * request names the app that was found, a plain typing request says what it will type, and
+     * everything else is a task for the model, shown in the user's own words.
+     */
+    private fun understood(heard: String) {
+        val fast = FastPath.parse(heard)
+        if (fast != null && appList.orEmpty().isNotEmpty()) {
+            val apps = appList.orEmpty()
+            val name = when (fast) {
+                is FastPath.Ask.Open -> fast.app
+                is FastPath.Ask.Search -> fast.app
+            }
+            val label = (AppMatch.find(name, apps) as? AppMatch.Result.Found)?.app?.label
+            val what = when (fast) {
+                is FastPath.Ask.Open -> if (label == null) "app not found: \"$name\"" else "open $label"
+                is FastPath.Ask.Search ->
+                    if (label == null) "app not found: \"$name\"" else "search $label for \"${fast.query}\""
+            }
+            Diagnostics.onUnderstood(what)
+            return
+        }
+        Typing.parse(heard)?.let { ask ->
+            Diagnostics.onUnderstood(
+                if (ask.field != null) "type ${ask.text.take(40)} in ${ask.field}" else "type ${ask.text.take(40)}"
+            )
+            return
+        }
+        Diagnostics.onUnderstood("task: " + heard.replace('\n', ' ').take(60))
+    }
+
+    /**
+     * "Type 45812 in the employee id box" without the model: an employee ID, a customer number or
+     * a phone number goes into an ordinary field straight away. A password, PIN, one-time code or
+     * card number is still never typed: the phone's own typing refuses those as well.
+     */
+    private suspend fun quickType(m: Mission, ask: Typing.Ask, budget: Budget): Boolean {
+        val screen = try {
+            phone.capture()
+        } catch (e: PhoneException) {
+            return false
+        }
+        val field = fieldFor(screen, ask.field) ?: return false
+        if (Typing.secretField(field.name) || Guard.handBack(screen) != null) {
+            log("Typing: \"${field.name}\" is a secret field, so it is the user's to fill")
+            Diagnostics.onUnderstood("didn't understand")
+            say(Typing.refuse())
+            show(AgentStatus(Phase.DONE, "Your turn", "That field is a password or PIN"))
+            return true
+        }
+        log("Quick: typing into \"${field.name.ifEmpty { field.ref }}\"")
+        show(AgentStatus(Phase.ACTING, "Typing", m.hearing))
+        if (!screen.keyboard && !carryOut(Move.Tap(field.id), m, screen, budget)) return false
+        val now = try {
+            phone.capture()
+        } catch (e: PhoneException) {
+            screen
+        }
+        if (!carryOut(Move.Type(ask.text, submit = false), m, now, budget)) return false
+        m.note = "Typed it"
+        return true
+    }
+
+    /** The text box a typing request means: the one it named, or the only one on the screen. */
+    private fun fieldFor(screen: Screen, hint: String?): Element? {
+        val fields = screen.elements.filter { it.editable }
+        if (fields.isEmpty()) return null
+        if (hint != null) {
+            val want = Words.of(hint).filter { it !in fieldNaming }
+            if (want.isNotEmpty()) {
+                val byName = fields.filter { f ->
+                    val have = Words.of(f.name)
+                    want.all { w -> have.any { it == w || it.startsWith(w) } }
+                }
+                if (byName.size == 1) return byName.first()
+                if (byName.size > 1) return byName.first()
+            }
+        }
+        return fields.singleOrNull() ?: fields.firstOrNull { it.name.isNotEmpty() && screen.keyboard } ?: fields.firstOrNull()
+    }
+
+    private val fieldNaming = setOf("the", "a", "an", "field", "box", "column", "is", "my")
+
+    /**
      * "Order me something on Swiggy": Swiggy opens straight away, without waiting for the model to
      * say so. Only an app that is surely installed, and only when it isn't already in front.
      */
@@ -1089,7 +1184,16 @@ class Pilot(
         val found = if (apps.isEmpty()) null else AppMatch.find(name, apps)
         if (found != null && found !is AppMatch.Result.Found) {
             log("Quick path: \u201C$name\u201D isn't an app on this phone, asking the model")
+            Diagnostics.onUnderstood("app not found: \"$name\"")
             return false
+        }
+        (found as? AppMatch.Result.Found)?.let {
+            Diagnostics.onUnderstood(
+                when (ask) {
+                    is FastPath.Ask.Open -> "open ${it.app.label}"
+                    is FastPath.Ask.Search -> "search ${it.app.label} for \"${ask.query}\""
+                }
+            )
         }
         // An app named in Telugu script goes on by its real label.
         val label = (found as? AppMatch.Result.Found)?.app?.label?.takeIf { Telugu.has(name) } ?: name
