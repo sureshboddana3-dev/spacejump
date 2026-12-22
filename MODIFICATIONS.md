@@ -68,7 +68,8 @@ filling a form works by tapping and typing the elements the screen exposes, whic
     (Telugu spelling, "yutub" and "youtube" all meet), word by word against the parts of a label
     ("play store"), and with a longer list of the names people use ("gpay", "insta", "hotstar").
     Installed apps are still read through the existing `<queries>` MAIN/LAUNCHER element, so no new
-    permission was added.
+    permission was added. The session log now says how many apps Jarvis can see (or that it can see
+    none), which is what tells a visibility problem apart from a matching problem.
 13. **Typing an ID** (2026-12-22): `agent/Typing.kt` (new) reads "type 45812 in the employee id
     field" without the model and types it, and refuses a password, PIN, one-time code or card
     number field. `model/Brief.kt` rule 14 now says an employee ID is not a secret and rule 20 no

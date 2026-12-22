@@ -369,6 +369,15 @@ class SpaceJumpService : AccessibilityService() {
         listener.start()
         sessionScope.launch {
             knownApps = hands.installedApps()
+            // Says plainly whether the phone lets Jarvis see its apps: a spoken app name can only be
+            // found when the list is there.
+            SessionBus.add(
+                if (knownApps.isEmpty()) {
+                    "Jarvis can't see the apps on this phone, so a spoken app name can't be found"
+                } else {
+                    "Jarvis can see ${knownApps.size} apps on this phone"
+                }
+            )
             speech?.bias = Hearing.biasing(knownApps)
             (speech as? ModelListener)?.apps = knownApps.map { it.label }
         }
