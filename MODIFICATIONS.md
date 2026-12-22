@@ -39,7 +39,16 @@ filling a form works by tapping and typing the elements the screen exposes, whic
    the APK as an artifact and publishes it as a release asset. `app/build.gradle.kts` gives the
    app its own id, `com.jarvis.private`, and the name "Jarvis", so it installs beside the original.
 8. The payment-app exclusion default is untouched, and no work app is added to the exclusion list.
-9. **Renamed to Jarvis**: the app label, the accessibility service label, the accessibility
+9. **Icon** (2026-12-22): the launcher icon is the peacock-feather artwork the user chose. The
+   adaptive foreground (`mipmap-*/ic_launcher_foreground.png`, 108dp) holds the artwork at 62% of
+   the canvas, inside the 66dp safe zone, on a transparent canvas with a soft edge; the background
+   (`drawable/ic_launcher_background.xml`) is the solid colour #0A0F16 sampled from the artwork;
+   the monochrome layer (`mipmap-*/ic_launcher_monochrome.png`) is a white silhouette of the same
+   art for themed icons. Legacy `ic_launcher.png` and `ic_launcher_round.png` are generated at
+   mdpi 48 through xxxhdpi 192 from the same file, `drawable-nodpi/logo.png` (the logo on the main
+   screen) is regenerated from it, and `docs/jarvis-icon-512.png` is the 512 store icon. Nothing
+   in the app's behaviour changed with the icon.
+10. **Renamed to Jarvis**: the app label, the accessibility service label, the accessibility
    description and the on-screen text say Jarvis; the id is `com.jarvis.private`. The Kotlin
    package stays `com.spacejump.app` and the class `SpaceJumpService` keeps its name, so the fork
    stays diffable against upstream. `agent/Guard.kt` now refuses its own accessibility entry by
