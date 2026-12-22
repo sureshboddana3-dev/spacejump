@@ -19,7 +19,7 @@ android {
     defaultConfig {
         // A separate id from the original app, so this build installs beside it and neither
         // one's settings or key are touched. Changed for the private build.
-        applicationId = "com.spacejump.private"
+        applicationId = "com.jarvis.private"
         minSdk = 30
         targetSdk = 35
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)

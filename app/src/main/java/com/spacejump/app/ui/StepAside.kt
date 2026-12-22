@@ -5,7 +5,7 @@ import android.view.WindowManager
 
 /**
  * Some apps ignore a touch when another window sits on top of them, even a small banner far away
- * from the touch. While SpaceJump's finger touches the screen, its own windows turn see-through and
+ * from the touch. While Jarvis's finger touches the screen, its own windows turn see-through and
  * let touches pass, which Android then doesn't count as covering the app. They come back right after.
  */
 internal object StepAside {

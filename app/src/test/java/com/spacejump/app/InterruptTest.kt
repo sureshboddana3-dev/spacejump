@@ -19,7 +19,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Talking over SpaceJump, closing apps without a Clear all button, repeats and payments. */
+/** Talking over Jarvis, closing apps without a Clear all button, repeats and payments. */
 class InterruptTest {
 
     @Test fun itsOwnVoiceIsIgnoredButTheUserIsHeard() {

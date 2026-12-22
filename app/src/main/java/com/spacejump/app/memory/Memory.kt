@@ -6,7 +6,7 @@ import com.spacejump.app.model.FactKind
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One thing SpaceJump keeps about the user, such as who "Amma" is in WhatsApp. */
+/** One thing Jarvis keeps about the user, such as who "Amma" is in WhatsApp. */
 data class Fact(val kind: FactKind, val said: String, val means: String, val app: String? = null, val at: Long = 0L) {
     /** The same subject: a newer fact about it replaces the older one. */
     fun sameSubject(other: Fact) =
@@ -22,7 +22,7 @@ data class Fact(val kind: FactKind, val said: String, val means: String, val app
 }
 
 /**
- * What SpaceJump remembers, kept small and plain. It decides what may be kept at all (never
+ * What Jarvis remembers, kept small and plain. It decides what may be kept at all (never
  * numbers, codes, passwords or long text) and which facts a request needs.
  */
 class Memory(facts: List<Fact> = emptyList()) {
@@ -30,7 +30,7 @@ class Memory(facts: List<Fact> = emptyList()) {
 
     val all: List<Fact> get() = list.toList()
 
-    /** Adds or replaces a fact. False when it isn't the kind of thing SpaceJump keeps. */
+    /** Adds or replaces a fact. False when it isn't the kind of thing Jarvis keeps. */
     fun keep(fact: Fact): Boolean {
         if (!allowed(fact)) return false
         list.removeAll { it.sameSubject(fact) }
@@ -54,7 +54,7 @@ class Memory(facts: List<Fact> = emptyList()) {
 
     /**
      * The facts a request needs: those whose words the user said, plus a few habits. When the
-     * user asks what SpaceJump remembers, all of them.
+     * user asks what Jarvis remembers, all of them.
      */
     fun relevant(goal: String): List<Fact> {
         val said = Words.of(goal)
@@ -122,7 +122,7 @@ class Memory(facts: List<Fact> = emptyList()) {
 
 /** How the agent reaches the user's memory. The app keeps it encrypted on the phone. */
 interface Recall {
-    /** The user lets SpaceJump suggest things to remember from tasks. */
+    /** The user lets Jarvis suggest things to remember from tasks. */
     val learning: Boolean
     fun relevant(goal: String): List<Fact>
     fun keep(fact: Fact): Boolean

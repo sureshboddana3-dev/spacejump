@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
@@ -32,7 +32,7 @@ sealed interface Move {
     data class Steps(val list: List<String>) : Talk
     /** The current step is done; the next one starts. */
     data class StepDone(val note: String) : Talk
-    /** A part only the user can do: SpaceJump waits until they say "carry on". */
+    /** A part only the user can do: Jarvis waits until they say "carry on". */
     data class YourTurn(val text: String) : Talk
     /** Something about the user worth keeping, like who "Amma" is in WhatsApp. [asked]: the user said to remember it. */
     data class Remember(val kind: FactKind, val said: String, val means: String, val app: String?, val asked: Boolean) : Talk

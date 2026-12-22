@@ -55,8 +55,8 @@ data class Approval(
         }
 
     /**
-     * What SpaceJump says out loud. It holds no word that could count as a yes, so the
-     * microphone hearing SpaceJump's own voice can never approve the step.
+     * What Jarvis says out loud. It holds no word that could count as a yes, so the
+     * microphone hearing Jarvis's own voice can never approve the step.
      */
     val question: String
         get() {

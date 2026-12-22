@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 

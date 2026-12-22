@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
@@ -170,7 +170,7 @@ class MainActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Hear you better, on this phone?")
             .setMessage(
-                "SpaceJump can listen with free speech models that run on your phone, in English and Telugu. " +
+                "Jarvis can listen with free speech models that run on your phone, in English and Telugu. " +
                     "It's a one-time download of about $mb MB, best on Wi-Fi. Until it finishes, " +
                     "the phone's own recognizer is used. You can do this later in Settings."
             )
@@ -214,7 +214,7 @@ class MainActivity : AppCompatActivity() {
         }
         typeField.text.clear()
         getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(typeField.windowToken, 0)
-        // The command works on other apps, so SpaceJump steps out of the way, as it does after Talk.
+        // The command works on other apps, so Jarvis steps out of the way, as it does after Talk.
         moveTaskToBack(true)
         refresh()
     }

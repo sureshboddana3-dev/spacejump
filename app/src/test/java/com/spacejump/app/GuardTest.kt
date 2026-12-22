@@ -44,7 +44,7 @@ class GuardTest {
 
     @Test fun neverTouchesItself() {
         assertNotNull(Guard.forbidden(Move.Tap(1), screen("com.spacejump.app", el(1, "Save key")), "com.spacejump.app"))
-        assertNotNull(Guard.forbidden(Move.Tap(1), screen("com.android.settings", el(1, "SpaceJump")), "com.spacejump.app"))
+        assertNotNull(Guard.forbidden(Move.Tap(1), screen("com.android.settings", el(1, "Jarvis")), "com.spacejump.app"))
         assertNull(Guard.forbidden(Move.Back, screen("com.spacejump.app", el(1, "Save key")), "com.spacejump.app"))
     }
 

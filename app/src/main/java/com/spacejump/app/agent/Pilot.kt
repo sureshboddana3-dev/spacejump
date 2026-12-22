@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.agent
 
@@ -47,7 +47,7 @@ class Pilot(
     private val speak: (String) -> Unit = {},
     /** Ask for a yes before a send, call, post or delete. False keeps the older short countdown. */
     private val askFirst: Boolean = true,
-    /** What SpaceJump remembers about the user, kept on the phone. */
+    /** What Jarvis remembers about the user, kept on the phone. */
     private val memory: Recall = Recall.None,
     /** A goal with several steps ended: a title and one line per step, for a notification. */
     private val onGoalEnd: (String, List<String>) -> Unit = { _, _ -> },
@@ -129,7 +129,7 @@ class Pilot(
         val steps = mutableListOf<String>()
         var typed: String? = null
         var opened: String? = null
-        /** The user asked about SpaceJump's own work: moves other than reply and finish are skipped. */
+        /** The user asked about Jarvis's own work: moves other than reply and finish are skipped. */
         var askOnly = false
         /** A plain "open X" or "search for Y on X" that runs without the model. */
         var fast: FastPath.Ask? = null
@@ -211,7 +211,7 @@ class Pilot(
     /** A task handed a part over to the user and waits for "carry on". */
     val waitingOnUser: Boolean get() = resumable() != null
 
-    /** Whether SpaceJump talks back. "Be quiet" turns it off, "talk to me" turns it on. */
+    /** Whether Jarvis talks back. "Be quiet" turns it off, "talk to me" turns it on. */
     var talking = true
         private set
     private var lastSaid = ""
@@ -792,7 +792,7 @@ class Pilot(
         show(AgentStatus.listening)
     }
 
-    /** "Close it": closes the app in front through the recent apps screen, never SpaceJump itself. */
+    /** "Close it": closes the app in front through the recent apps screen, never Jarvis itself. */
     private suspend fun closeApp(heard: String) {
         show(AgentStatus(Phase.ACTING, "Closing the app", heard))
         try {
@@ -853,8 +853,8 @@ class Pilot(
             val text = e.message ?: ""
             m.problem = "it needs you: $text"
             m.pausedAt = now()
-            // The PIN hand-back already says to tell SpaceJump what's next.
-            // No "carry on" or "done" in it: SpaceJump's own voice must not pick the task up again.
+            // The PIN hand-back already says to tell Jarvis what's next.
+            // No "carry on" or "done" in it: Jarvis's own voice must not pick the task up again.
             say(if (Words.of(text).contains("tell")) text else "$text Let me know when you're ready for me.")
             log("Your turn: $text")
             onStep("Your turn", text)

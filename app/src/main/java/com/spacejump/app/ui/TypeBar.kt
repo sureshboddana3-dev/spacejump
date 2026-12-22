@@ -19,7 +19,7 @@ import android.widget.TextView
 
 /**
  * A small bar at the bottom of the screen for typing a command over any app. It takes the
- * keyboard only while it is open, and it closes before the command runs, so SpaceJump never
+ * keyboard only while it is open, and it closes before the command runs, so Jarvis never
  * works on its own bar.
  */
 class TypeBar(private val context: Context, private val onSubmit: (String) -> Unit) {
@@ -115,7 +115,7 @@ class TypeBar(private val context: Context, private val onSubmit: (String) -> Un
         if (text.isNotEmpty()) onSubmit(text)
     }
 
-    /** Out of the way while SpaceJump touches the screen, so the app under it takes the touch. */
+    /** Out of the way while Jarvis touches the screen, so the app under it takes the touch. */
     fun stepAside(away: Boolean) = StepAside.set(wm, root, away)
 
     fun hide() {

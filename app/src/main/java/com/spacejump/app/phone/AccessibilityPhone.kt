@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.phone
 
@@ -52,7 +52,7 @@ class AccessibilityPhone(
             invalidate()
             if (protectedApp) disableAccess() else stopSession()
         }
-        throw PhoneException(if (protectedApp) "SpaceJump stopped for an excluded app." else "SpaceJump stopped. Handle payments yourself.")
+        throw PhoneException(if (protectedApp) "Jarvis stopped for an excluded app." else "Jarvis stopped. Handle payments yourself.")
     }
 
     private fun checkWindows() {
@@ -288,7 +288,7 @@ class AccessibilityPhone(
         delay(120)
     }
 
-    /** Called with true just before a finger touch and false right after, to move SpaceJump's own windows aside. */
+    /** Called with true just before a finger touch and false right after, to move Jarvis's own windows aside. */
     var aside: ((Boolean) -> Unit)? = null
 
     private suspend fun stroke(path: Path, ms: Long) {
@@ -366,7 +366,7 @@ class AccessibilityPhone(
         val im = service.inputMethod ?: return false
         val info = im.currentInputEditorInfo ?: return false
         val kind = info.inputType and (InputType.TYPE_MASK_CLASS or InputType.TYPE_MASK_VARIATION)
-        if (kind in passwordTypes) throw PhoneException("SpaceJump never types passwords. Please type it yourself")
+        if (kind in passwordTypes) throw PhoneException("Jarvis never types passwords. Please type it yourself")
         checkWindows()
         checkPackage(info.packageName)
         val input = im.currentInputConnection ?: return false
@@ -384,7 +384,7 @@ class AccessibilityPhone(
     }
 
     private suspend fun fill(field: AccessibilityNodeInfo, text: String, submit: Boolean) {
-        if (field.isPassword) throw PhoneException("SpaceJump never types passwords. Please type it yourself")
+        if (field.isPassword) throw PhoneException("Jarvis never types passwords. Please type it yourself")
         // The field's old text is replaced, not added to: typing the same name again into a search
         // box that already holds it used to make "NameName" and nothing matched.
         val args = Bundle().apply {
@@ -709,7 +709,7 @@ class AccessibilityPhone(
         const val QUIET_GAP_MS = 200L
         /** How long typing waits for a field that a tap has just opened. */
         const val FIELD_WAIT_MS = 2500L
-        /** Time for Android to see SpaceJump's windows as moved aside before the touch lands. */
+        /** Time for Android to see Jarvis's windows as moved aside before the touch lands. */
         const val ASIDE_SETTLE_MS = 48L
         /** How long a click has to show any change on screen before it's tapped again like a finger. */
         const val CLICK_ANSWER_MS = 700L

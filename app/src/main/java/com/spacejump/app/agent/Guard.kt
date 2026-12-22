@@ -92,15 +92,18 @@ object Guard {
         }
     }
 
-    /** Moves SpaceJump never makes: changing itself, or turning off its own Accessibility access. */
+    /** Moves Jarvis never makes: changing itself, or turning off its own Accessibility access. */
     fun forbidden(move: Move, screen: Screen, selfPkg: String): String? {
         val touches = move is Move.Tap || move is Move.TapAt || move is Move.Type
         if (!touches) return null
         val target = screen.targetOf(move)
-        if (screen.pkg == selfPkg || target?.pkg == selfPkg) return "SpaceJump doesn't change its own settings"
+        if (screen.pkg == selfPkg || target?.pkg == selfPkg) return "Jarvis doesn't change its own settings"
         if (screen.pkg.contains("settings") || target?.pkg?.contains("settings") == true) {
-            if (target != null && target.name.lowercase().filter { it.isLetter() }.contains("spacejump")) {
-                return "SpaceJump doesn't change its own Accessibility access"
+            // The app is called Jarvis now; "spacejump" stays in the check so an older label is
+            // refused too.
+            val named = target?.name?.lowercase()?.filter { it.isLetter() }.orEmpty()
+            if (target != null && (named.contains("jarvis") || named.contains("spacejump"))) {
+                return "Jarvis doesn't change its own Accessibility access"
             }
         }
         return null

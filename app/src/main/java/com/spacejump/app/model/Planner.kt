@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
@@ -210,7 +210,7 @@ class ModelPlanner(
 /** The service turned the key down. Said plainly, with where to fix it. */
 fun keyProblem(provider: Provider, model: String, code: Int, why: String): String =
     "$model: ${provider.label} didn't accept the key (HTTP $code${if (why.isNotEmpty()) ", $why" else ""}). " +
-        "Paste the key again in SpaceJump Settings."
+        "Paste the key again in Jarvis Settings."
 
 /** The free tier said no because its per-minute or daily allowance is used up. */
 fun freeLimit(provider: Provider, model: String, retryAfterSeconds: Long?): String =

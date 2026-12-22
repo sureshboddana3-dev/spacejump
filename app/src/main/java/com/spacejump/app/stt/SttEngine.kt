@@ -26,7 +26,7 @@ object SttEngine {
 
     private val open = HashMap<String, Recognizer>()
     /** Runs the Telugu model beside the English one in Auto. */
-    private val beside = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "SpaceJump-stt-te").apply { isDaemon = true } }
+    private val beside = java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "Jarvis-stt-te").apply { isDaemon = true } }
     /** How long each model took to open, in ms. */
     val loadMs = HashMap<String, Long>()
 

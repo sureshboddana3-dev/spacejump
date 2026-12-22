@@ -10,7 +10,7 @@ import java.io.Closeable
 
 /**
  * Reads the microphone in 20 ms frames of 16 kHz mono audio, on its own thread. Uses the
- * voice-call input with the phone's echo filter when it has one, so SpaceJump's own voice is
+ * voice-call input with the phone's echo filter when it has one, so Jarvis's own voice is
  * mostly filtered out; otherwise the plain microphone.
  */
 class MicFrames(
@@ -60,7 +60,7 @@ class MicFrames(
                 runCatching { echo?.release() }
                 runCatching { mic.release() }
             }
-        }, "SpaceJump-mic").start()
+        }, "Jarvis-mic").start()
     }
 
     override fun close() {

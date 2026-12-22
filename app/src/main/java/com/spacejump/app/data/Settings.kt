@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.data
 
@@ -107,7 +107,7 @@ class AppSettings(context: Context) {
         get() = prefs.getBoolean("ask_first", true)
         set(value) = prefs.edit().putBoolean("ask_first", value).apply()
 
-    /** Let SpaceJump offer to remember things it learns during tasks. */
+    /** Let Jarvis offer to remember things it learns during tasks. */
     var learnFromTasks: Boolean
         get() = prefs.getBoolean("learn_from_tasks", true)
         set(value) = prefs.edit().putBoolean("learn_from_tasks", value).apply()

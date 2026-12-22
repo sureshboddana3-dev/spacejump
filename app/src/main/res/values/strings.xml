@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">SpaceJump Private</string>
+    <string name="app_name">Jarvis</string>
     <string name="channel_name">Voice session</string>
     <string name="results_channel">Task results</string>
     <string name="notification_text">Listening. Say what to do on your phone.</string>
-    <string name="accessibility_description">SpaceJump reads what is on your screen and taps, types and scrolls for you when you ask it to by voice. Screenshots and the list of on-screen items are sent to the AI model you chose, only while a session is running. With a Google AI Studio key saved, your spoken commands are also sent to Google to be understood. Even when idle, SpaceJump checks app identities locally to turn its own accessibility off for recognized payment apps and any other apps you exclude. Turn it back on manually afterward.</string>
+    <string name="accessibility_description">Jarvis reads what is on your screen as text and taps, types and scrolls for you when you ask it by voice. Only text is sent, and only while a session is running: the words of your command and the names of the items on screen, to the Google AI Studio model you gave it a key for. Jarvis never takes a screenshot and never sends a picture or a recording; speech is heard on the phone. Even when idle, Jarvis checks app identities locally to turn its own accessibility off for recognized payment apps and any other apps you exclude. Turn it back on manually afterward.</string>
 </resources>

@@ -96,7 +96,7 @@ class Test14ReplayTest {
     }
 
     /**
-     * Test 14, 12:04: the photo was taken, but the camera looked the same afterwards, so SpaceJump
+     * Test 14, 12:04: the photo was taken, but the camera looked the same afterwards, so Jarvis
      * said "I kept coming back to the same screen". Now it asks the model once whether the task is
      * done, and the model, seeing the shutter press worked, finishes.
      */

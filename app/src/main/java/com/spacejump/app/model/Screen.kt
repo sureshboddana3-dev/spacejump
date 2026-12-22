@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
@@ -85,7 +85,7 @@ data class PlanRequest(
     val apps: List<String> = emptyList(),
     /** Short summaries of tasks finished a little earlier in this session, oldest first. */
     val earlier: List<String> = emptyList(),
-    /** The user asked about SpaceJump's own work: the answer needs no moves. */
+    /** The user asked about Jarvis's own work: the answer needs no moves. */
     val askOnly: Boolean = false,
     /** The plan the model gave earlier in this task. */
     val plan: String? = null,
@@ -97,14 +97,14 @@ data class PlanRequest(
     val alsoHeard: List<String> = emptyList(),
     /** The phone can't speak Telugu, so replies must be in English. */
     val englishOnly: Boolean = false,
-    /** What the user told SpaceJump before that bears on this goal, in plain lines. */
+    /** What the user told Jarvis before that bears on this goal, in plain lines. */
     val memory: List<String> = emptyList(),
     /** The goal's steps, when it has several parts, and which one is being worked on. */
     val steps: List<String> = emptyList(),
     val stepAt: Int = 0,
     /** The goal was typed, not spoken, so it has no speech recognition mistakes. */
     val typed: Boolean = false,
-    /** SpaceJump may suggest things to remember from this task. */
+    /** Jarvis may suggest things to remember from this task. */
     val learning: Boolean = false,
     /** The last steps changed nothing: the stronger model is asked first. */
     val stuck: Boolean = false,

@@ -21,7 +21,7 @@ import com.spacejump.app.agent.StepProgress
 
 /**
  * The floating banner at the top of the screen while a session runs. It has four looks:
- * - a pill that says what SpaceJump is doing, with a step bar when the goal has several steps;
+ * - a pill that says what Jarvis is doing, with a step bar when the goal has several steps;
  * - a card that asks before a step that sends, calls, pays or deletes, with No and Send;
  * - a card that hands a part of the task over ("Your turn"), with Stop and Carry on;
  * - the older amber countdown pill, for people who turned asking off.
@@ -180,7 +180,7 @@ class StatusOverlay(
         root?.keepScreenOn = enabled
     }
 
-    /** Out of the way while SpaceJump touches the screen, so the app under it takes the touch. */
+    /** Out of the way while Jarvis touches the screen, so the app under it takes the touch. */
     fun stepAside(away: Boolean) = StepAside.set(wm, root, away)
 
     fun hide() {

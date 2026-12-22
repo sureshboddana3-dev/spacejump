@@ -1,7 +1,7 @@
 package com.spacejump.app.agent
 
 /**
- * While SpaceJump speaks, the microphone also hears its voice. Words that are mostly what it is
+ * While Jarvis speaks, the microphone also hears its voice. Words that are mostly what it is
  * saying are its own echo; anything else is the user talking over it, who should be heard.
  */
 object Echo {

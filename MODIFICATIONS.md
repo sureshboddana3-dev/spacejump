@@ -37,9 +37,13 @@ filling a form works by tapping and typing the elements the screen exposes, whic
    or if an image body gets through.
 7. **Build**: `.github/workflows/build-apk.yml` builds `assembleDebug` (no signing secrets), keeps
    the APK as an artifact and publishes it as a release asset. `app/build.gradle.kts` gives the
-   app its own id, `com.spacejump.private`, and the name "SpaceJump Private", so it installs beside
-   the original.
+   app its own id, `com.jarvis.private`, and the name "Jarvis", so it installs beside the original.
 8. The payment-app exclusion default is untouched, and no work app is added to the exclusion list.
+9. **Renamed to Jarvis**: the app label, the accessibility service label, the accessibility
+   description and the on-screen text say Jarvis; the id is `com.jarvis.private`. The Kotlin
+   package stays `com.spacejump.app` and the class `SpaceJumpService` keeps its name, so the fork
+   stays diffable against upstream. `agent/Guard.kt` now refuses its own accessibility entry by
+   the name "Jarvis" and still by "spacejump".
 
 ## Files changed
 

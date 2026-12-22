@@ -118,7 +118,7 @@ class PhoneOnAudio(private val context: Context) {
             } finally {
                 runCatching { ends[1].close() }
             }
-        }, "SpaceJump-phone-feed").start()
+        }, "Jarvis-phone-feed").start()
     }
 
     private companion object {

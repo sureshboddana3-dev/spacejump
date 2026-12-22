@@ -16,7 +16,7 @@ import com.spacejump.app.data.MemoryStore
 import com.spacejump.app.memory.Fact
 import com.spacejump.app.model.FactKind
 
-/** Everything SpaceJump remembers, in plain words, with a way to remove each line or all of it. */
+/** Everything Jarvis remembers, in plain words, with a way to remove each line or all of it. */
 class MemoryActivity : AppCompatActivity() {
 
     private lateinit var store: MemoryStore
@@ -134,7 +134,7 @@ class MemoryActivity : AppCompatActivity() {
         if (store.all.isEmpty()) return
         MaterialAlertDialogBuilder(this)
             .setTitle("Clear everything?")
-            .setMessage("SpaceJump forgets every line on this screen. This can't be undone.")
+            .setMessage("Jarvis forgets every line on this screen. This can't be undone.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Clear") { _, _ ->
                 store.clear()

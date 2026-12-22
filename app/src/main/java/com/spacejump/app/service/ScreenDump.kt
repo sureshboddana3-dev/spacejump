@@ -13,7 +13,7 @@ import java.util.Locale
 
 /**
  * Saves what the app in front shows to accessibility, every window and every view, as a text
- * file in Downloads. When an app like Swiggy hides its screen from SpaceJump, one of these tells
+ * file in Downloads. When an app like Swiggy hides its screen from Jarvis, one of these tells
  * why: the search bar missing, drawn as one picture, or covered by another window. Payment apps
  * are never saved. The file stays on the phone; the user decides whether to share it.
  */
@@ -26,7 +26,7 @@ object ScreenDump {
     fun save(service: AccessibilityService, protects: (String?) -> Boolean): Saved {
         val text = StringBuilder()
         val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date())
-        text.append("SpaceJump screen dump, ").append(stamp).append('\n')
+        text.append("Jarvis screen dump, ").append(stamp).append('\n')
         val skipped = mutableListOf<String>()
         var views = 0
         val r = Rect()
@@ -46,7 +46,7 @@ object ScreenDump {
             if (root == null) continue
             views += walk(root, 1, text, MAX_NODES - views)
         }
-        val name = "SpaceJump screen $stamp.txt"
+        val name = "Jarvis screen $stamp.txt"
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, "text/plain")

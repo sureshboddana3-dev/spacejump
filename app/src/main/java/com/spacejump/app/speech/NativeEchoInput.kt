@@ -124,7 +124,7 @@ internal class NativeEchoInput private constructor(
                 runCatching { effect.release() }
                 recorder.release()
             }
-        }, "SpaceJump-AEC").start()
+        }, "Jarvis-AEC").start()
     }
 
     override fun close() {

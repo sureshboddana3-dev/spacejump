@@ -99,7 +99,7 @@
             android:background="@drawable/bg_card"
             android:lineSpacingExtra="3dp"
             android:padding="20dp"
-            android:text="During voice sessions, SpaceJump can send screenshots and screen text to OpenRouter. Even when idle, it checks app identities locally. Opening an excluded app turns off SpaceJump’s Accessibility service. Recognized payment apps are excluded automatically. Turn it back on manually after leaving the app. Detection can be late or incomplete. For payments, switch off access before opening your bank. What SpaceJump remembers about you stays on this phone, encrypted; only the lines that match a request are sent with it."
+            android:text="During voice sessions, Jarvis sends text only to Google’s AI model on your own free key: the words of your command and the names of the items on screen. It never takes a screenshot and never sends a picture or a recording. Even when idle, it checks app identities locally. Opening an excluded app turns off Jarvis’s Accessibility service. Recognized payment apps are excluded automatically. Turn it back on manually after leaving the app. Detection can be late or incomplete. For payments, switch off access before opening your bank. What Jarvis remembers about you stays on this phone, encrypted; only the lines that match a request are sent with it."
             android:textColor="#C9CBE0"
             android:textSize="13sp" />
 

@@ -3,7 +3,7 @@ package com.spacejump.app.agent
 /**
  * Speech recognizers often end a sentence at the first short pause, so "open the" can arrive
  * as a finished sentence. A sentence that ends on a word that needs something after it is
- * treated as unfinished: SpaceJump waits a moment for the rest before acting on it.
+ * treated as unfinished: Jarvis waits a moment for the rest before acting on it.
  */
 object Utterance {
     private val needsMore = setOf(

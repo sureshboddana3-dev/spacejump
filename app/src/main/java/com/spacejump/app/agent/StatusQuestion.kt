@@ -1,6 +1,6 @@
 package com.spacejump.app.agent
 
-/** What SpaceJump knows about the latest mission, for answering "did you book it?" without the model. */
+/** What Jarvis knows about the latest mission, for answering "did you book it?" without the model. */
 data class MissionReport(
     val goal: String,
     val running: Boolean,
@@ -14,7 +14,7 @@ data class MissionReport(
 )
 
 /**
- * Short questions about SpaceJump's own work ("what are you doing", "did you book") are answered
+ * Short questions about Jarvis's own work ("what are you doing", "did you book") are answered
  * from what the agent already did. Sending them to the model made it open apps to look for an
  * answer, such as reading the user's ride history.
  */
@@ -62,7 +62,7 @@ object StatusQuestion {
         return openers.any { it.size <= words.size && words.subList(0, it.size) == it }
     }
 
-    /** A question about SpaceJump's own work, even a long one: it needs an answer, never a move. */
+    /** A question about Jarvis's own work, even a long one: it needs an answer, never a move. */
     fun aboutTheAssistant(utterance: String): Boolean {
         val words = withoutPoliteness(Words.of(utterance))
         if (words.size < 2 || words.first() !in Utterance.questionStarts) return false

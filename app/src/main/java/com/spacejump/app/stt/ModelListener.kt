@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.stt
 
@@ -48,7 +48,7 @@ class ModelListener(
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "SpaceJump-stt") }
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "Jarvis-stt") }
     private val endpointer = SttEngine.sentenceFinder(context)
     private var mic: MicFrames? = null
     @Volatile private var running = false
@@ -72,7 +72,7 @@ class ModelListener(
             field = value
         }
 
-    /** Ignores SpaceJump's own voice; other words while it speaks stop the voice. */
+    /** Ignores Jarvis's own voice; other words while it speaks stop the voice. */
     private fun ownVoice(text: String): Boolean {
         if (SystemClock.elapsedRealtime() < recentUntil && Echo.isDelayedEcho(text, recentSpeech.orEmpty())) return true
         val now = speaking ?: return false

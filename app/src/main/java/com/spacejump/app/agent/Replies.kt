@@ -1,6 +1,6 @@
 package com.spacejump.app.agent
 
-/** Keeps what SpaceJump says short and plain: no dashes, no leading "Done", one short line. */
+/** Keeps what Jarvis says short and plain: no dashes, no leading "Done", one short line. */
 object Replies {
     const val MAX_CHARS = 160
 

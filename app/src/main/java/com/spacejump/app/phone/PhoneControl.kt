@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.phone
 
@@ -10,7 +10,7 @@ import kotlinx.coroutines.delay
 class PhoneException(message: String) : Exception(message)
 
 /**
- * What SpaceJump may do to the phone. Reading is text only: there is no screenshot call here, so
+ * What Jarvis may do to the phone. Reading is text only: there is no screenshot call here, so
  * nothing above this line can ask for a picture of the screen.
  */
 interface PhoneControl {

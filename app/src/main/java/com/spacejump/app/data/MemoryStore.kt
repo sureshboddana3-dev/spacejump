@@ -7,7 +7,7 @@ import com.spacejump.app.memory.Recall
 import java.io.File
 
 /**
- * What SpaceJump remembers, kept in one file that only this app can read, encrypted with a
+ * What Jarvis remembers, kept in one file that only this app can read, encrypted with a
  * Keystore key, and left out of backups. Nothing in it leaves the phone except the few lines a
  * request needs, sent with that request to the chosen AI model.
  */

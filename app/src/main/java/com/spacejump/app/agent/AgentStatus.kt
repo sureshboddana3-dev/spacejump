@@ -12,7 +12,7 @@ data class AgentStatus(
     val label: String,
     val detail: String = "",
     val countdown: Int? = null,
-    /** Set while SpaceJump waits for the user's yes to this step. */
+    /** Set while Jarvis waits for the user's yes to this step. */
     val approval: Approval? = null,
     val progress: StepProgress? = null,
     /** The user has a part to do; "carry on" picks the task up again. */

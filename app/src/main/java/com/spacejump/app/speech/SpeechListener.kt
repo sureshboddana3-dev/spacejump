@@ -15,7 +15,7 @@ import com.spacejump.app.agent.SpeechLanguage
 /**
  * Listens continuously with Android's own speech recognizer. Each sentence arrives as a stream
  * of partial transcripts, then one final transcript; listening then starts again by itself.
- * While SpaceJump itself is speaking ([speaking]), words that are only its own voice are
+ * While Jarvis itself is speaking ([speaking]), words that are only its own voice are
  * ignored; anything else means the user is talking over it, and [onBargeIn] stops the voice.
  * Must be created and used on the main thread.
  */
@@ -33,7 +33,7 @@ class SpeechListener(
     private val onNote: (String) -> Unit = {},
     /** Picks the best of the recognizer's guesses for a finished sentence. */
     private val choose: (List<String>) -> String = { it.firstOrNull().orEmpty() },
-    /** The user started talking while SpaceJump was speaking. */
+    /** The user started talking while Jarvis was speaking. */
     private val onBargeIn: () -> Unit = {},
 ) : Listening {
     /** App names and command words the recognizer is asked to expect (Android 13 and newer). */
@@ -48,7 +48,7 @@ class SpeechListener(
 
     private var recentSpeech: String? = null
     private var recentUntil = 0L
-    /** What SpaceJump is saying right now, or null when it is quiet. */
+    /** What Jarvis is saying right now, or null when it is quiet. */
     override var speaking: String? = null
         set(value) {
             if (field != null && field != value) {
@@ -58,7 +58,7 @@ class SpeechListener(
             field = value
         }
 
-    /** Ignores SpaceJump's own voice. Other words while it speaks stop the voice, and are heard. */
+    /** Ignores Jarvis's own voice. Other words while it speaks stop the voice, and are heard. */
     private fun ownVoice(text: String): Boolean {
         // Recognition results can arrive after TextToSpeech has already finished.
         if (android.os.SystemClock.elapsedRealtime() < recentUntil &&

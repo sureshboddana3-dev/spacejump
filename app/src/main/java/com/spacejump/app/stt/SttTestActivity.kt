@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.stt
 
@@ -122,7 +122,7 @@ class SttTestActivity : AppCompatActivity() {
 
         column.addView(heading("4. Voice sessions"))
         column.addView(Switch(this).apply {
-            text = "Listen with the downloaded models in SpaceJump sessions (the phone's recognizer is used when no model is downloaded)"
+            text = "Listen with the downloaded models in Jarvis sessions (the phone's recognizer is used when no model is downloaded)"
             isChecked = prefs.useModels
             setOnCheckedChangeListener { _, on -> prefs.useModels = on }
         })

@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
@@ -67,7 +67,7 @@ class SettingsActivity : AppCompatActivity() {
         assistantRows = findViewById(R.id.assistant_rows)
         helpRows = findViewById(R.id.help_rows)
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
-        findViewById<TextView>(R.id.version).text = "SpaceJump ${BuildConfig.VERSION_NAME}"
+        findViewById<TextView>(R.id.version).text = "Jarvis ${BuildConfig.VERSION_NAME}"
         // The speech download keeps going in the background; its row follows it here.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -91,7 +91,7 @@ class SettingsActivity : AppCompatActivity() {
             .filter { it.first != packageName && !automatic.protects(it.first) }
             .sortedBy { it.second.lowercase() }
         MaterialAlertDialogBuilder(this)
-            .setTitle("Turn off SpaceJump access when I open…")
+            .setTitle("Turn off Jarvis access when I open…")
             .setMultiChoiceItems(apps.map { it.second }.toTypedArray(),
                 BooleanArray(apps.size) { apps[it].first in selected }) { _, i, checked ->
                 if (checked) selected.add(apps[i].first) else selected.remove(apps[i].first)
@@ -231,7 +231,7 @@ class SettingsActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Download on-device speech?")
             .setMessage(
-                "SpaceJump will hear you with free models that run on this phone, in English and Telugu. " +
+                "Jarvis will hear you with free models that run on this phone, in English and Telugu. " +
                     "If you also save a Google AI Studio key, Gemini hears each command too. " +
                     "It's a one-time download of about $mb MB, best on Wi-Fi. " +
                     "Until it finishes, the phone's own recognizer is used."
@@ -368,7 +368,7 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle("Session log")
             .setView(ScrollView(this).apply { addView(view) })
             .setPositiveButton("Copy") { _, _ ->
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("SpaceJump log", text))
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Jarvis log", text))
                 toast("Copied")
             }
             .setNegativeButton("Close", null)
@@ -376,20 +376,20 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * For an app that hides its screen from SpaceJump: the user opens it within 6 seconds, and
+     * For an app that hides its screen from Jarvis: the user opens it within 6 seconds, and
      * what it shows to accessibility is saved as a text file in Downloads, to share for a fix.
      */
     private fun saveScreenDump() {
         val service = SpaceJumpService.instance
         if (service == null) {
-            toast("Turn on SpaceJump's Accessibility switch first")
+            toast("Turn on Jarvis's Accessibility switch first")
             return
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("Save screen dump")
             .setMessage(
                 "After you tap Start, open the app and screen you want, like Swiggy's home or search. " +
-                    "In 6 seconds SpaceJump saves what that screen shows it as a text file in Downloads. " +
+                    "In 6 seconds Jarvis saves what that screen shows it as a text file in Downloads. " +
                     "It can include text on that screen. It stays on your phone until you share it."
             )
             .setPositiveButton("Start") { _, _ ->

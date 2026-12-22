@@ -60,6 +60,8 @@ jobs:
       - name: Check the built APK
         run: |
           AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          echo "--- package id and app label inside the APK ---"
+          "$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "^package:|^application-label|^application: label" | head -5
           echo "--- accessibility service config inside the APK ---"
           "$AAPT2" dump xmltree --file res/xml/accessibility_service_config.xml app/build/outputs/apk/debug/app-debug.apk | grep -i -E "canTakeScreenshot|canRetrieveWindowContent"
           echo "--- strings the compiled code holds ---"

@@ -1,4 +1,4 @@
-// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// Changed for the private build of Jarvis (2026-12-22): no screenshot, no image in any
 // request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.service
 
@@ -88,7 +88,7 @@ class SpaceJumpService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        if (com.spacejump.app.BuildConfig.DEBUG) SessionBus.echo = { android.util.Log.i("SpaceJump", it) }
+        if (com.spacejump.app.BuildConfig.DEBUG) SessionBus.echo = { android.util.Log.i("Jarvis", it) }
         disabling = false
         payments = PaymentApps.policy(this)
         instance = this
@@ -136,7 +136,7 @@ class SpaceJumpService : AccessibilityService() {
             stopSession()
             instance = null
             SessionBus.serviceConnected.value = false
-            SessionBus.add("SpaceJump accessibility switch-off requested")
+            SessionBus.add("Jarvis accessibility switch-off requested")
         }
     }
 
@@ -172,7 +172,7 @@ class SpaceJumpService : AccessibilityService() {
         payments = PaymentApps.policy(this)
         if (protectedAppVisible()) {
             turnOffAccess()
-            return "Close excluded apps before starting SpaceJump"
+            return "Close excluded apps before starting Jarvis"
         }
         val hands = AccessibilityPhone(this, payments, ::stopSession, ::turnOffAccess)
         val secrets = SecretStore(this)
@@ -181,7 +181,7 @@ class SpaceJumpService : AccessibilityService() {
         // plainly here, before it starts listening, instead of failing later on the first command.
         val key = secrets.geminiKey
         if (key.isBlank()) {
-            return "Add your free Google AI Studio key in Settings first: open aistudio.google.com, tap Get API key, create one and paste it there. SpaceJump can't think without it."
+            return "Add your free Google AI Studio key in Settings first: open aistudio.google.com, tap Get API key, create one and paste it there. Jarvis can't think without it."
         }
         val main = ModelPlanner(settings.brainModel, key)
 
@@ -388,14 +388,14 @@ class SpaceJumpService : AccessibilityService() {
     }
 
     /**
-     * A command typed in SpaceJump's own screen or the type bar. Starts a session first when none
+     * A command typed in Jarvis's own screen or the type bar. Starts a session first when none
      * is running. Returns a problem to show, or null when the command was taken.
      */
     fun submitTyped(text: String): String? {
         val command = text.trim()
         if (command.isEmpty()) return null
         if (pilot == null) startSession()?.let { return it }
-        val agent = pilot ?: return "SpaceJump couldn't start"
+        val agent = pilot ?: return "Jarvis couldn't start"
         activity?.speech(SystemClock.elapsedRealtime())
         overlay?.keepScreenOn(true)
         SessionBus.heard.value = command

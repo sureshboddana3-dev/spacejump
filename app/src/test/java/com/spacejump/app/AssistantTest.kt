@@ -277,7 +277,7 @@ class AssistantTest {
             waitUntil { run.statuses.lastOrNull()?.canResume == true }
             assertTrue(run.pilot.waitingOnUser)
             assertEquals(2, run.statuses.last().checklist.size)
-            // SpaceJump's own voice must never sound like the user picking the task up again.
+            // Jarvis's own voice must never sound like the user picking the task up again.
             assertTrue(run.said.none { line -> com.spacejump.app.agent.Words.of(line).any { it in setOf("carry", "done", "continue", "finished") } })
             run.pilot.onHeard("carry on", final = true)
             waitUntil { run.statuses.lastOrNull()?.label == "Done" }
