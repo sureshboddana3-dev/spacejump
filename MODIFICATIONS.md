@@ -39,9 +39,11 @@ filling a form works by tapping and typing the elements the screen exposes, whic
    the APK as an artifact and publishes it as a release asset. `app/build.gradle.kts` gives the
    app its own id, `com.jarvis.private`, and the name "Jarvis", so it installs beside the original.
 8. The payment-app exclusion default is untouched, and no work app is added to the exclusion list.
-9. **Icon** (2026-12-22): the launcher icon is the peacock-feather artwork the user chose. The
-   adaptive foreground (`mipmap-*/ic_launcher_foreground.png`, 108dp) holds the artwork at 62% of
-   the canvas, inside the 66dp safe zone, on a transparent canvas with a soft edge; the background
+9. **Icon** (2026-12-22): the launcher icon is the peacock-feather artwork with the JARVIS wordmark
+   underneath, the version the user approved. The adaptive foreground
+   (`mipmap-*/ic_launcher_foreground.png`, 108dp) holds the artwork at 58% of the canvas, which
+   keeps the feather tips and the letters inside the 66dp safe zone (brightest content at radius
+   0.31 of the canvas, the mask reaches 0.33), on a transparent canvas with a soft edge; the background
    (`drawable/ic_launcher_background.xml`) is the solid colour #0A0F16 sampled from the artwork;
    the monochrome layer (`mipmap-*/ic_launcher_monochrome.png`) is a white silhouette of the same
    art for themed icons. Legacy `ic_launcher.png` and `ic_launcher_round.png` are generated at
