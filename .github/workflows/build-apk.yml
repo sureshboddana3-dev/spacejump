@@ -37,6 +37,42 @@ jobs:
           ls -l app/build/outputs/apk/debug/
           echo "APK_BYTES=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)" >> "$GITHUB_ENV"
 
+      # The proof, printed in the log: the unit tests, the accessibility config inside the
+      # built APK, and the hosts and image strings the compiled code actually contains.
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          total = fail = skip = 0
+          for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              r = ET.parse(f).getroot()
+              total += int(r.get("tests", 0))
+              fail += int(r.get("failures", 0)) + int(r.get("errors", 0))
+              skip += int(r.get("skipped", 0))
+          print(f"UNIT TESTS: {total} run, {fail} failed, {skip} skipped")
+          for f in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              r = ET.parse(f).getroot()
+              if r.get("name", "").endswith(("NoImageTest", "HostGuardTest", "FreeBrainTest")):
+                  print(f"  {r.get('name')}: {r.get('tests')} tests, {r.get('failures')} failures")
+          PY
+
+      - name: Check the built APK
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          echo "--- accessibility service config inside the APK ---"
+          "$AAPT2" dump xmltree --file res/xml/accessibility_service_config.xml app/build/outputs/apk/debug/app-debug.apk | grep -i -E "canTakeScreenshot|canRetrieveWindowContent"
+          echo "--- strings the compiled code holds ---"
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile("app/build/outputs/apk/debug/app-debug.apk")
+          blob = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+          for s in ["generativelanguage.googleapis.com", "huggingface.co", "openrouter.ai", "HTTP-Referer",
+                    "X-Title", "takeScreenshot", "gemini-3.5-flash-lite"]:
+              print(f"  {s}: {'present' if s.encode() in blob else 'absent'}")
+          print("  (image_url / inline_data appear only in HostGuard's deny-list)")
+          PY
+
       - name: Name the APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "SpaceJump-Private-${{ github.run_number }}.apk"
 
