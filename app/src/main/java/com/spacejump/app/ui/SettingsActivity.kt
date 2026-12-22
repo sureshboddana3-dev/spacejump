@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
 import android.Manifest
@@ -105,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
         setupRows.removeAllViews()
         val accessibility = Setup.accessibilityOn()
         val mic = Setup.micAllowed(this)
-        val key = secrets.openRouterKey
+        val key = secrets.geminiKey
         setupRows.addView(row("Accessibility", if (accessibility) "On" else "Turn on", done = accessibility) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
@@ -113,22 +115,17 @@ class SettingsActivity : AppCompatActivity() {
         setupRows.addView(row("Microphone", if (mic) "Allowed" else "Allow", done = mic) {
             if (mic) openAppSettings() else askMic.launch(Manifest.permission.RECORD_AUDIO)
         })
-        val freeOn = settings.freeBrain && secrets.geminiKey.isNotBlank()
-        setupRows.addView(row("OpenRouter key", when {
+        setupRows.addView(row("Google AI Studio key", when {
             key.isBlank() -> "Add"
-            ApiKeys.wrongService(key, ApiKeys.Kind.OPENROUTER) -> "Check: not an OpenRouter key"
+            ApiKeys.wrongService(key, ApiKeys.Kind.GOOGLE) -> "Check: not a Google key"
             else -> "Saved"
-        }, done = key.isNotBlank() || freeOn) {
-            editKey()
-        })
-        setupRows.addView(row("Free Google AI brain", if (freeOn) "On" else "Off · free key") {
-            editFreeBrain()
+        }, done = key.isNotBlank()) {
+            editBrainKey()
         })
         setupRows.addView(speechRow())
 
         modelRows.removeAllViews()
-        modelRows.addView(row("Main", Names.model(settings.primaryModel)) { pickModel(main = true) })
-        modelRows.addView(row("Backup", Names.model(settings.fallbackModel)) { pickModel(main = false) })
+        modelRows.addView(row("Model", Names.model(settings.brainModel)) { pickModel() })
         modelRows.addView(row("Speech language", Names.language(settings.language)) { pickLanguage() })
 
         assistantRows.removeAllViews()
@@ -247,101 +244,52 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    /** The user's own Google AI Studio key: Gemini hears commands with it, and thinks when there's no OpenRouter key. */
-    private fun editFreeBrain() {
+    /**
+     * The user's own free Google AI Studio key. It is the app's only brain: nothing works without
+     * it, and it is stored encrypted on this phone.
+     */
+    private fun editBrainKey() {
         val field = input("AQ.… or AIza…", password = true)
-        val on = settings.freeBrain && secrets.geminiKey.isNotBlank()
         MaterialAlertDialogBuilder(this)
-            .setTitle("Free Google AI brain")
+            .setTitle("Google AI Studio key")
             .setMessage(
-                "Get a free key at aistudio.google.com: Get API key, then Create API key, then Copy. New keys start with AQ. With this key, Gemini hears your spoken commands, which fixes most mishearing. " +
-                    "Your OpenRouter models still do the thinking; Google's free model thinks only if you have no OpenRouter key, or as the backup when you haven't chosen one. " +
-                    "On the free tier Google may use what's sent, including your voice commands and screenshots, to improve its products. " +
+                "Get a free key at aistudio.google.com: Get API key, then Create API key, then Copy. New keys start with AQ. " +
+                    "It is the only service this app talks to. Speech is heard on the phone, so no recording is sent; what is sent is the words of your command and the text of the screen. No picture of your screen ever leaves the phone. " +
+                    "On the free tier Google may use what's sent to improve its products. " +
                     "The key is stored encrypted on this phone." +
                     if (secrets.geminiKey.isNotBlank()) "\n\nSaved key: ${ApiKeys.describe(secrets.geminiKey, ApiKeys.Kind.GOOGLE)}" else ""
             )
             .setView(padded(field))
-            .setPositiveButton("Save and turn on") { _, _ ->
-                val value = ApiKeys.clean(field.text.toString())
-                if (value.isNotEmpty()) secrets.geminiKey = value
-                if (secrets.geminiKey.isBlank()) {
-                    toast("Paste your Google AI Studio key first")
-                } else {
-                    settings.freeBrain = true
-                    toast(if (ApiKeys.kind(secrets.geminiKey) == ApiKeys.Kind.GOOGLE) "Free brain on" else "Saved, but Google AI Studio keys start with AQ. or AIza. Check you copied the whole key")
-                }
-                render()
-            }
-            .setNeutralButton(if (on) "Turn off" else "Cancel") { _, _ ->
-                settings.freeBrain = false
-                render()
-            }
-            .setNegativeButton("Remove key") { _, _ ->
-                secrets.geminiKey = ""
-                settings.freeBrain = false
-                render()
-            }
-            .show()
-    }
-
-    private fun editKey() {
-        val field = input("sk-or-…", password = true)
-        MaterialAlertDialogBuilder(this)
-            .setTitle("OpenRouter key")
-            .setMessage(
-                "Create one at openrouter.ai/keys. It starts with sk-or-. It's stored encrypted on this phone." +
-                    if (secrets.openRouterKey.isNotBlank()) "\n\nSaved key: ${ApiKeys.describe(secrets.openRouterKey, ApiKeys.Kind.OPENROUTER)}" else ""
-            )
-            .setView(padded(field))
             .setPositiveButton("Save") { _, _ ->
                 val value = ApiKeys.clean(field.text.toString())
+                if (value.isNotEmpty()) secrets.geminiKey = value
                 when {
-                    value.isEmpty() -> Unit
-                    ApiKeys.kind(value) == ApiKeys.Kind.GOOGLE -> {
-                        // A Google AI Studio key belongs to the free brain, not OpenRouter.
-                        secrets.geminiKey = value
-                        settings.freeBrain = true
-                        toast("That's a Google AI Studio key, so I saved it as the free brain's key")
-                    }
-                    ApiKeys.kind(value) != ApiKeys.Kind.OPENROUTER -> {
-                        secrets.openRouterKey = value
-                        val other = ApiKeys.kind(value)
-                        toast(
-                            if (other == ApiKeys.Kind.UNKNOWN) "Saved, but OpenRouter keys start with sk-or-. Check you copied the whole key"
-                            else "Saved, but that's a ${other.label} key. OpenRouter keys start with sk-or-, from openrouter.ai/keys"
-                        )
-                    }
-                    !ApiKeys.looksWhole(value) -> {
-                        secrets.openRouterKey = value
-                        toast("Saved, but it's not the usual length. Check you copied the whole key")
-                    }
-                    else -> {
-                        secrets.openRouterKey = value
-                        toast("Key saved")
-                    }
+                    secrets.geminiKey.isBlank() -> toast("Paste your Google AI Studio key first")
+                    ApiKeys.kind(secrets.geminiKey) != ApiKeys.Kind.GOOGLE ->
+                        toast("Saved, but Google AI Studio keys start with AQ. or AIza. Check you copied the whole key")
+                    else -> toast("Key saved")
                 }
                 render()
             }
             .setNeutralButton("Remove") { _, _ ->
-                secrets.openRouterKey = ""
+                secrets.geminiKey = ""
                 render()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun pickModel(main: Boolean) {
-        val ids = Names.modelIds + (if (main) emptyList() else listOf(""))
+    private fun pickModel() {
+        val ids = Names.modelIds
         val labels = ids.map { Names.model(it) } + "Custom model ID…"
-        val current = if (main) settings.primaryModel else settings.fallbackModel
         MaterialAlertDialogBuilder(this)
-            .setTitle(if (main) "Main model" else "Backup model")
-            .setSingleChoiceItems(labels.toTypedArray(), ids.indexOf(current)) { dialog, which ->
+            .setTitle("Model")
+            .setSingleChoiceItems(labels.toTypedArray(), ids.indexOf(settings.brainModel)) { dialog, which ->
                 dialog.dismiss()
                 if (which == ids.size) {
-                    customModel(main)
+                    customModel()
                 } else {
-                    if (main) settings.primaryModel = ids[which] else settings.fallbackModel = ids[which]
+                    settings.brainModel = ids[which]
                     render()
                 }
             }
@@ -349,19 +297,17 @@ class SettingsActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun customModel(main: Boolean) {
-        val field = input("provider/model-name", password = false)
+    private fun customModel() {
+        val field = input("gemini-…", password = false)
         MaterialAlertDialogBuilder(this)
-            .setTitle("OpenRouter model ID")
-            .setMessage("Any model on openrouter.ai/models that accepts images.")
+            .setTitle("Model ID")
+            .setMessage("Any model Google AI Studio offers that takes text. Only generativelanguage.googleapis.com is ever contacted.")
             .setView(padded(field))
             .setPositiveButton("Save") { _, _ ->
                 val id = field.text.toString().trim()
-                if (id.contains('/')) {
-                    if (main) settings.primaryModel = id else settings.fallbackModel = id
+                if (id.isEmpty()) toast("Type a model ID") else {
+                    settings.brainModel = id
                     render()
-                } else {
-                    toast("Model IDs look like provider/model-name")
                 }
             }
             .setNegativeButton("Cancel", null)

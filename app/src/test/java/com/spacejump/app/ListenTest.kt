@@ -27,20 +27,20 @@ class ListenTest {
         val other = mutableListOf<Move>()
         private var shots = 0L
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = (1..60).map { i ->
                 Element(i, "button", "Button $i", "", 0, i * 30, 1000, i * 30 + 28, editable = false, toggle = false)
             }
             val label = if (changes) "Buttons ${tapped.size + other.size}" else "Buttons"
             val withTitle = els + Element(61, "text", label, "", 0, 0, 1000, 20, editable = false, toggle = false)
-            return Screen(1000, 2000, withTitle, "Buttons (buttons)", "buttons", keyboard = false, jpeg = null, takenAt = ++shots)
+            return Screen(1000, 2000, withTitle, "Buttons (buttons)", "buttons", keyboard = false, takenAt = ++shots)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
             if (move is Move.Tap) tapped.add(move.id) else other.add(move)
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun appNames(): List<String> = listOf("YouTube", "Calculator")
     }

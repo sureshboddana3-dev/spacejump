@@ -1,3 +1,5 @@
+# Changed for the private build: builds a debug-signed APK (no keystore secrets needed),
+# keeps it as a workflow artifact and publishes it as a release asset to download on the phone.
 name: Build APK
 
 on:
@@ -8,11 +10,6 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/pull_request_template.md"
   workflow_dispatch:
-    inputs:
-      publish:
-        description: "Publish this build on the Releases page"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -30,45 +27,32 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode signing key
-        env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Signing with the release key."
-          else
-            echo "::warning::No signing secrets set, so this build is only checked, not published."
-          fi
-
-      - name: Test and build
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+      - name: Test and build the debug APK
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleRelease --stacktrace
+          ./gradlew testDebugUnitTest assembleDebug --stacktrace
+
+      - name: Show what was built
+        run: |
+          ls -l app/build/outputs/apk/debug/
+          echo "APK_BYTES=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)" >> "$GITHUB_ENV"
 
       - name: Name the APK
-        if: env.SIGNING_KEYSTORE_PATH != ''
-        run: cp app/build/outputs/apk/release/app-release.apk "SpaceJump-${{ github.run_number }}.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "SpaceJump-Private-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
-        if: env.SIGNING_KEYSTORE_PATH != ''
         with:
-          name: SpaceJump-${{ github.run_number }}
-          path: SpaceJump-${{ github.run_number }}.apk
+          name: SpaceJump-Private-${{ github.run_number }}
+          path: SpaceJump-Private-${{ github.run_number }}.apk
 
-      # Every push is tested and built. A release is published only when someone runs this
-      # workflow by hand on main with "publish" ticked.
-      - name: Publish release
-        if: env.SIGNING_KEYSTORE_PATH != '' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
+      # Published so the phone can download it straight from the release page, with no login.
+      - name: Publish the APK as a release asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: SpaceJump build ${{ github.run_number }}
-          body: "Open this page on your phone, tap the APK below to download it, then install it."
-          files: SpaceJump-${{ github.run_number }}.apk
+          tag_name: private-${{ github.run_number }}
+          name: SpaceJump Private build ${{ github.run_number }}
+          body: |
+            Open this page on your phone, tap the APK below to download it, then open it to install.
+            Debug-signed private build: no screenshot, no image in any request, one allowed host.
+          files: SpaceJump-Private-${{ github.run_number }}.apk
           make_latest: true

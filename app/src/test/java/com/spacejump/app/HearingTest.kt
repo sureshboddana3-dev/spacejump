@@ -54,7 +54,7 @@ class HearingTest {
 
     @Test fun moreClearAllNamesAreFound() {
         fun el(id: Int, name: String) = Element(id, "button", name, "", 0, id * 100, 1000, id * 100 + 80, editable = false, toggle = false)
-        val screen = Screen(1000, 2000, listOf(el(1, "Notes"), el(2, "Remove all")), "Launcher", "launcher", keyboard = false, jpeg = null, takenAt = 1L)
+        val screen = Screen(1000, 2000, listOf(el(1, "Notes"), el(2, "Remove all")), "Launcher", "launcher", keyboard = false, takenAt = 1L)
         assertEquals(2, RecentsScreen.clearAll(screen)?.id)
         assertEquals("Notes, Remove all", RecentsScreen.describe(screen))
     }
@@ -77,7 +77,7 @@ class HearingTest {
             override val name = "backup"
             override suspend fun plan(request: PlanRequest, onMove: suspend (Move) -> Unit) { backupAsked = true }
         }
-        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, jpeg = null, takenAt = 1L)
+        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, takenAt = 1L)
         val failed = try {
             BackedUpPlanner(main, backup).plan(PlanRequest("x", false, emptyList(), screen)) {}
             false
@@ -90,12 +90,12 @@ class HearingTest {
 
     private class OneScreenPhone : PhoneControl {
         val done = mutableListOf<Move>()
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = (1..15).map { Element(it, "button", "Item $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "Home (launcher)", "launcher", keyboard = false, jpeg = null, takenAt = System.nanoTime() + done.size)
+            return Screen(1000, 2000, els, "Home (launcher)", "launcher", keyboard = false, takenAt = System.nanoTime() + done.size)
         }
         override suspend fun perform(move: Move, screen: Screen) { done.add(move) }
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun appNames(): List<String> = listOf("YouTube", "Calculator")
     }

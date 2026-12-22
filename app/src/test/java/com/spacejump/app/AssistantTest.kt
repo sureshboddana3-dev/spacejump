@@ -40,13 +40,13 @@ class AssistantTest {
         var box = ""
         private var shots = 0L
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = listOf(
                 Element(1, "text", "Test Contact", "", 0, 50, 1000, 120, editable = false, toggle = false),
                 Element(2, "field", box.ifEmpty { "Message" }, "", 0, 1800, 800, 1900, editable = true, toggle = false),
                 Element(3, "button", "Send", "", 800, 1800, 1000, 1900, editable = false, toggle = false),
             ) + (4..15).map { Element(it, "text", "Line $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "Chats (chat.app)", "chat.app", keyboard = true, jpeg = null, takenAt = ++shots)
+            return Screen(1000, 2000, els, "Chats (chat.app)", "chat.app", keyboard = true, takenAt = ++shots)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
@@ -61,7 +61,7 @@ class AssistantTest {
             }
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
     }
 
@@ -230,19 +230,19 @@ class AssistantTest {
 
     @Test fun guardDescribesWhoAndWhat() {
         val chat = ChatPhone()
-        val screen = runBlocking { chat.capture(false) }
+        val screen = runBlocking { chat.capture() }
         val tap = Guard.review(Move.Tap(3, to = "Test Contact"), screen, typed = "see you")!!
         assertEquals(Risk.SEND, tap.risk)
         assertEquals("see you", tap.body)
         assertEquals("Tap \u201CSend\u201D", tap.summary)
         val typed = Guard.review(Move.Type("hi", submit = true), Screen(
-            1000, 2000, emptyList(), "WhatsApp (com.whatsapp)", "com.whatsapp", keyboard = true, jpeg = null, takenAt = 1L,
+            1000, 2000, emptyList(), "WhatsApp (com.whatsapp)", "com.whatsapp", keyboard = true, takenAt = 1L,
         ))!!
         assertEquals(Risk.SEND, typed.risk)
         assertEquals("WhatsApp", typed.app)
         assertEquals("Send \u201Chi\u201D", typed.summary)
         val call = Screen(1000, 2000, listOf(Element(1, "button", "Voice call", "", 0, 0, 100, 100, editable = false, toggle = false)),
-            "Chat (chat.app)", "chat.app", keyboard = false, jpeg = null, takenAt = 1L)
+            "Chat (chat.app)", "chat.app", keyboard = false, takenAt = 1L)
         assertEquals(Risk.CALL, Guard.review(Move.Tap(1), call)!!.risk)
     }
 

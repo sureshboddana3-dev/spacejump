@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
 import org.json.JSONArray
@@ -39,7 +41,6 @@ object MoveCodec {
             "back" -> Move.Back
             "home" -> Move.Home
             "recents", "recent" -> Move.Recents
-            "look", "screenshot" -> Move.Look
             "pause", "wait" -> Move.Pause(o.optLong("ms", 800L).coerceIn(0L, 5000L))
             "plan", "note" -> o.optString("text").trim().takeIf { it.isNotEmpty() }?.let { Move.Plan(it) }
             "reply", "say" -> o.optString("text").trim().takeIf { it.isNotEmpty() }?.let { Move.Reply(it) }
@@ -93,7 +94,6 @@ object MoveCodec {
             Move.Back -> o.put("do", "back")
             Move.Home -> o.put("do", "home")
             Move.Recents -> o.put("do", "recents")
-            Move.Look -> o.put("do", "look")
             is Move.Pause -> o.put("do", "pause").put("ms", move.ms)
             is Move.Plan -> o.put("do", "plan").put("text", move.text)
             is Move.Reply -> o.put("do", "reply").put("text", move.text)

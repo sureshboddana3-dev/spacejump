@@ -114,7 +114,7 @@ class TeluguTest {
     }
 
     @Test fun theBriefSaysWhenRepliesMustBeEnglish() {
-        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, jpeg = null, takenAt = 1L)
+        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, takenAt = 1L)
         assertFalse(Brief.user(PlanRequest("x", false, emptyList(), screen)).contains("VOICE:"))
         assertTrue(Brief.user(PlanRequest("x", false, emptyList(), screen, englishOnly = true)).contains("VOICE: English only"))
     }
@@ -166,12 +166,12 @@ class TeluguTest {
 
     private class ListPhone : PhoneControl {
         val done = mutableListOf<Move>()
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = (1..15).map { Element(it, "text", "Line $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "Notes", "com.example.notes", keyboard = false, jpeg = null, takenAt = System.nanoTime() + done.size)
+            return Screen(1000, 2000, els, "Notes", "com.example.notes", keyboard = false, takenAt = System.nanoTime() + done.size)
         }
         override suspend fun perform(move: Move, screen: Screen) { done.add(move) }
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun appNames(): List<String> = listOf("YouTube", "Calculator")
     }

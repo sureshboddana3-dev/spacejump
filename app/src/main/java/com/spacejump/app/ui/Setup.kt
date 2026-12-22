@@ -1,10 +1,11 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
-import com.spacejump.app.data.AppSettings
 import com.spacejump.app.data.SecretStore
 import com.spacejump.app.service.SpaceJumpService
 
@@ -16,15 +17,12 @@ object Setup {
     fun micAllowed(context: Context) =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    fun keySaved(secrets: SecretStore) = secrets.openRouterKey.isNotBlank()
-
-    /** Experiment: the free brain's own key also lets a session start. */
-    private fun anyKey(context: Context, secrets: SecretStore) =
-        keySaved(secrets) || (AppSettings(context).freeBrain && secrets.geminiKey.isNotBlank())
+    /** The Google AI Studio key is the only brain, so a session needs it. */
+    fun keySaved(secrets: SecretStore) = secrets.geminiKey.isNotBlank()
 
     fun missing(context: Context, secrets: SecretStore): List<String> = buildList {
         if (!accessibilityOn()) add("turn on Accessibility")
         if (!micAllowed(context)) add("allow the microphone")
-        if (!anyKey(context, secrets)) add("add an AI key (OpenRouter or free Google)")
+        if (!keySaved(secrets)) add("add your free Google AI Studio key")
     }
 }

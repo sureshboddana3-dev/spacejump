@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.phone
 
 import com.spacejump.app.agent.AppMatch
@@ -7,17 +9,15 @@ import kotlinx.coroutines.delay
 
 class PhoneException(message: String) : Exception(message)
 
+/**
+ * What SpaceJump may do to the phone. Reading is text only: there is no screenshot call here, so
+ * nothing above this line can ask for a picture of the screen.
+ */
 interface PhoneControl {
-    suspend fun capture(includeImage: Boolean): Screen
+    suspend fun capture(): Screen
     suspend fun perform(move: Move, screen: Screen)
     suspend fun fingerprint(): Int
     suspend fun waitQuiet()
-
-    /** A screenshot of the screen as it is now, or null when it can't be taken. */
-    suspend fun screenshot(): ByteArray? = null
-
-    /** A screenshot and its tiny picture (see [com.spacejump.app.model.Screen.look]). */
-    suspend fun shot(): Pair<ByteArray, LongArray?>? = screenshot()?.let { it to null }
 
     /** The names of the apps that can be opened. */
     suspend fun appNames(): List<String> = emptyList()
@@ -27,7 +27,7 @@ interface PhoneControl {
 
     /** Closes the app in front (through the recent apps screen) and goes home. */
     suspend fun closeFrontApp(selfPkg: String) {
-        perform(Move.Home, capture(includeImage = false))
+        perform(Move.Home, capture())
     }
 
     /**

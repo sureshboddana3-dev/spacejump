@@ -32,7 +32,7 @@ class TalkTest {
         val done = mutableListOf<Move>()
         private var shots = 0L
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = if (onSearch) {
                 listOf(
                     Element(1, "button", "Back", "", 0, 0, 100, 100, editable = false, toggle = false),
@@ -42,7 +42,7 @@ class TalkTest {
                 listOf(Element(1, "button", "Search", "", 900, 0, 1000, 100, editable = false, toggle = false)) +
                     (2..14).map { Element(it, "text", "Chat $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
             }
-            return Screen(1000, 2000, els, "Chats (chat.app)", "chat.app", keyboard = false, jpeg = null, takenAt = ++shots)
+            return Screen(1000, 2000, els, "Chats (chat.app)", "chat.app", keyboard = false, takenAt = ++shots)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
@@ -50,7 +50,7 @@ class TalkTest {
             if (move is Move.Tap) onSearch = !onSearch
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun appNames(): List<String> = listOf("Chess", "Calculator", "Subway Runner")
     }
@@ -166,7 +166,7 @@ class TalkTest {
         val screen = Screen(
             1000, 2000,
             listOf(Element(1, "button", "Voice call", "", 0, 0, 100, 100, editable = false, toggle = false)),
-            "Chat (chat.app)", "chat.app", keyboard = false, jpeg = null, takenAt = 1L,
+            "Chat (chat.app)", "chat.app", keyboard = false, takenAt = 1L,
         )
         assertNotNull(Guard.check(Move.Tap(1), screen))
     }

@@ -125,7 +125,7 @@ class WordsTest {
     }
 
     @Test fun theBriefMarksTheLatestSentenceAppsAndEarlierTasks() {
-        val screen = Screen(1000, 2000, emptyList(), "Home (launcher)", "launcher", keyboard = false, jpeg = null, takenAt = 1L)
+        val screen = Screen(1000, 2000, emptyList(), "Home (launcher)", "launcher", keyboard = false, takenAt = 1L)
         val text = Brief.user(
             PlanRequest(
                 goal = "open the temple app\nnot YouTube", speaking = false, history = emptyList(), screen = screen,

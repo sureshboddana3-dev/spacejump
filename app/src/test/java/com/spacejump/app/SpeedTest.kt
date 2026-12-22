@@ -73,15 +73,15 @@ class SpeedTest {
         var front = "launcher"
         val done = mutableListOf<Move>()
         private var n = 0L
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = (1..12).map { Element(it, "text", "$front item $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, front, front, keyboard = false, jpeg = null, takenAt = ++n)
+            return Screen(1000, 2000, els, front, front, keyboard = false, takenAt = ++n)
         }
         override suspend fun perform(move: Move, screen: Screen) {
             done.add(move)
             if (move is Move.Launch) front = if (move.app == "Swiggy") "in.swiggy.android" else move.app
         }
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun installedApps() = listOf(AppMatch.App("Swiggy", "in.swiggy.android"), AppMatch.App("Maps", "maps"))
     }

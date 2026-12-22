@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.service
 
 import android.accessibilityservice.AccessibilityService
@@ -23,7 +25,7 @@ import com.spacejump.app.data.MemoryStore
 import com.spacejump.app.model.ApiKeys
 import com.spacejump.app.data.SecretStore
 import com.spacejump.app.model.BackedUpPlanner
-import com.spacejump.app.model.OpenRouterPlanner
+import com.spacejump.app.model.ModelPlanner
 import com.spacejump.app.phone.AccessibilityPhone
 import com.spacejump.app.phone.PaymentApps
 import com.spacejump.app.phone.PaymentPolicy
@@ -175,21 +177,13 @@ class SpaceJumpService : AccessibilityService() {
         val hands = AccessibilityPhone(this, payments, ::stopSession, ::turnOffAccess)
         val secrets = SecretStore(this)
         val settings = AppSettings(this)
-        // A Google AI Studio key pasted where the OpenRouter key goes: use it as the free brain's key.
-        if (ApiKeys.kind(secrets.openRouterKey) == ApiKeys.Kind.GOOGLE) {
-            if (secrets.geminiKey.isBlank()) secrets.geminiKey = secrets.openRouterKey
-            secrets.openRouterKey = ""
-            settings.freeBrain = true
-            SessionBus.add("The OpenRouter key was a Google AI Studio key, so it's now the free brain's key")
+        // The one brain: the user's own free Google AI Studio key. Without it the app says so
+        // plainly here, before it starts listening, instead of failing later on the first command.
+        val key = secrets.geminiKey
+        if (key.isBlank()) {
+            return "Add your free Google AI Studio key in Settings first: open aistudio.google.com, tap Get API key, create one and paste it there. SpaceJump can't think without it."
         }
-        val key = secrets.openRouterKey
-        val freeKey = if (settings.freeBrain) secrets.geminiKey else ""
-        if (key.isBlank() && freeKey.isBlank()) return "Add an AI key in Settings first: OpenRouter, or a free Google AI Studio key"
-        val brains = com.spacejump.app.model.Brains.pick(key, freeKey, settings.primaryModel, settings.fallbackModel, settings.freeBrainModel)!!
-        fun brain(b: com.spacejump.app.model.Brains.Brain) =
-            OpenRouterPlanner(b.model, if (b.provider == com.spacejump.app.model.Provider.GEMINI) freeKey else key, b.provider)
-        val main = brain(brains.main)
-        val backup = brains.backup?.let(::brain)
+        val main = ModelPlanner(settings.brainModel, key)
 
         startForegroundNotice()
 
@@ -223,9 +217,8 @@ class SpaceJumpService : AccessibilityService() {
         speaker = voice
 
         phone = hands
-        // Racing a slow step against the backup doubles the cost on paid models, so it's only for a
-        // free main model.
-        val planner = BackedUpPlanner(main, backup, note = { SessionBus.add(it) }, race = brains.race)
+        // One model, one host: there is no backup to race against.
+        val planner = BackedUpPlanner(main, null, note = { SessionBus.add(it) }, race = false)
         val agent = Pilot(
             phone = hands,
             planner = planner,
@@ -304,20 +297,12 @@ class SpaceJumpService : AccessibilityService() {
                 "Listening with the phone's recognizer. Download the on-device speech models in Settings to use them instead"
             }
         )
-        // With a Google AI Studio key, Gemini hears each command too: the on-device model alone gets
-        // accents and words like "biryani" wrong. The recording goes to Google with the key.
-        val googleKey = SecretStore(this).geminiKey
-        val ear = googleKey.takeIf { it.isNotBlank() }?.let { com.spacejump.app.stt.core.GeminiEar(it) }
         if (useModels) {
-            SessionBus.add(
-                if (ear != null) "Gemini hears each command too (your Google key; commands are sent to Google)"
-                else "Only the on-device model hears you. Add a free Google AI Studio key in Settings so Gemini hears you better"
-            )
+            SessionBus.add("Speech stays on this phone: the downloaded models hear you, and no recording leaves the phone")
         }
         val listener: Listening = if (useModels) ModelListener(
             context = this,
             language = settings.language,
-            ear = ear,
             englishOnly = settings.language == "en-IN",
             onPartial = onPartialWords,
             onFinal = { text, others ->
@@ -397,11 +382,8 @@ class SpaceJumpService : AccessibilityService() {
 
         voice.say("I'm listening.")
         SessionBus.running.value = true
-        SessionBus.add("Session started with ${main.name}" + (backup?.let { ", backup ${it.name}" } ?: ""))
-        SessionBus.add(
-            "Keys: OpenRouter ${ApiKeys.describe(key, ApiKeys.Kind.OPENROUTER)}" +
-                (if (settings.freeBrain) ", Google AI Studio ${ApiKeys.describe(secrets.geminiKey, ApiKeys.Kind.GOOGLE)}" else ", free Google brain off")
-        )
+        SessionBus.add("Session started with ${main.name}")
+        SessionBus.add("Key: Google AI Studio ${ApiKeys.describe(key, ApiKeys.Kind.GOOGLE)}")
         return null
     }
 

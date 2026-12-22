@@ -7,7 +7,8 @@ import com.spacejump.app.agent.ShortWords
 import com.spacejump.app.model.ApiKeys
 import com.spacejump.app.model.Element
 import com.spacejump.app.model.Move
-import com.spacejump.app.model.OpenRouterPlanner
+import com.spacejump.app.model.ModelPlanner
+import com.spacejump.app.model.Net
 import com.spacejump.app.model.PlanRequest
 import com.spacejump.app.model.Planner
 import com.spacejump.app.model.Provider
@@ -19,8 +20,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,7 +40,7 @@ class ReplayTest {
         var shutterPresses = 0
         private var n = 0L
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = if (front == "camera") {
                 // The shutter has no name on many camera apps; the rest of the screen never changes.
                 listOf(Element(17, "button", "", "", 420, 1600, 580, 1760, editable = false, toggle = false)) +
@@ -49,7 +48,7 @@ class ReplayTest {
             } else {
                 (1..12).map { Element(it, "text", "$front item $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
             }
-            return Screen(1000, 2000, els, front, front, keyboard = false, jpeg = null, takenAt = ++n)
+            return Screen(1000, 2000, els, front, front, keyboard = false, takenAt = ++n)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
@@ -58,7 +57,7 @@ class ReplayTest {
             if (front == "camera" && screen.targetOf(move)?.id == 17) shutterPresses++
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun installedApps() = listOf(
             AppMatch.App("Camera", "camera"), AppMatch.App("Swiggy", "in.swiggy.android"), AppMatch.App("Maps", "maps"),
@@ -200,10 +199,13 @@ class ReplayTest {
         )
         server.start()
         try {
-            val planner = OpenRouterPlanner("gemini-x", "AQ.testkey", Provider.GEMINI, server.url("/chat").toString())
+            val planner = ModelPlanner(
+                "gemini-3.5-flash-lite", "AQ.testkey", Provider.GEMINI, server.url("/chat").toString(),
+                Net.client(2, 2, setOf("127.0.0.1", "localhost")),
+            )
             val moves = mutableListOf<Move>()
             runBlocking { planner.plan(
-                PlanRequest("open youtube", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, null, 1L))
+                PlanRequest("open youtube", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, 1L))
             ) { moves.add(it) } }
             assertEquals("Bearer AQ.testkey", server.takeRequest().getHeader("Authorization"))
             val second = server.takeRequest()
@@ -230,7 +232,7 @@ class ReplayTest {
         private fun el(id: Int, role: String, name: String, top: Int, editable: Boolean = false) =
             Element(id, role, name, "", 40, top, 1040, top + 120, editable = editable, toggle = false)
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = when (page) {
                 "home" -> listOf(el(1, "button", "Search for \u2018Biryani\u2019", 200), el(2, "text", "Offers for you", 400))
                 "search" -> listOf(el(1, "button", "Back", 200), el(2, "field", typed.ifEmpty { "Search for restaurants and food" }, 200, editable = true))
@@ -239,7 +241,7 @@ class ReplayTest {
                     if (inCart > 0) listOf(el(4, "button", "$inCart item added. View Cart", 1800)) else emptyList()
                 else -> listOf(el(1, "text", "Cart: Chicken Dum Biryani x$inCart", 200), el(2, "button", "Proceed to Pay", 1800))
             } + (10..18).map { el(it, "text", "$page line $it", 700 + it * 50) }
-            return Screen(1080, 2400, els, "Swiggy ($page)", "in.swiggy.android", keyboard = page == "search", jpeg = null, takenAt = ++n)
+            return Screen(1080, 2400, els, "Swiggy ($page)", "in.swiggy.android", keyboard = page == "search", takenAt = ++n)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
@@ -265,7 +267,7 @@ class ReplayTest {
             }
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() {
             settled = true
         }
@@ -309,7 +311,7 @@ class ReplayTest {
 
     /** The instructions were 10.4 k characters on every request; now only what the request needs. */
     @Test fun theInstructionsStaySmallAndKeepTheSafetyRules() {
-        val screen = Screen(1080, 2400, emptyList(), "Swiggy", "in.swiggy.android", false, null, 1L)
+        val screen = Screen(1080, 2400, emptyList(), "Swiggy", "in.swiggy.android", false, 1L)
         val Brief = com.spacejump.app.model.Brief
         val english = PlanRequest("search biryani on swiggy", false, emptyList(), screen)
         val system = Brief.system(english)
@@ -333,48 +335,6 @@ class ReplayTest {
         assertEquals("swiggy", FastPath.leadApp("I am hungry could you order me something on swiggy"))
     }
 
-    /**
-     * Test 12: Swiggy shows almost no views, so every Swiggy page gave the same (empty) reading and
-     * the task "kept coming back to the same screen" after every tap. Pages that look different are
-     * different, whatever the views say.
-     */
-    @Test fun pagesOfAnAppThatHidesItsViewsAreToldApartByLook() {
-        fun page(bits: Long) = Screen(1080, 2400, emptyList(), "Swiggy", "in.swiggy.android", false, null, 1L,
-            look = longArrayOf(bits, bits, bits, bits))
-        val home = page(0L)
-        val search = page(-1L)
-        assertFalse(home.samePlace(search))
-        // A few changed bits (a moving banner) is still the same page.
-        assertTrue(home.samePlace(page(0b1111L)))
-    }
-
-    /** Test 13: Gemini hears the recording; its answer is read, and a refusal is a plain failure. */
-    @Test fun geminiHearsTheRecording() {
-        val server = MockWebServer()
-        val answer = JSONObject().put("candidates", org.json.JSONArray().put(JSONObject().put("content",
-            JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", "{\"said\":\"search for biryani then\",\"for_me\":true}"))))))
-        server.enqueue(MockResponse().setBody(answer.toString()))
-        server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Resource has been exhausted"}}"""))
-        server.start()
-        try {
-            val ear = com.spacejump.app.stt.core.GeminiEar("AQ.test", url = server.url("/hear").toString())
-            val audio = FloatArray(16_000) { (kotlin.math.sin(it / 10.0) * 0.1).toFloat() }
-            val heard = ear.hear(audio, "Search for it, be really then.", listOf("Swiggy", "Zomato"), englishOnly = false)
-            assertEquals("search for biryani then", (heard as com.spacejump.app.stt.core.GeminiEar.Result.Heard).said)
-            val sent = server.takeRequest()
-            assertEquals("AQ.test", sent.getHeader("x-goog-api-key"))
-            val body = sent.body.readUtf8()
-            assertTrue(body.contains("Swiggy") && body.contains("audio/wav") && body.contains("be really"))
-            val refused = ear.hear(audio, "x", emptyList(), englishOnly = true)
-            assertTrue(refused is com.spacejump.app.stt.core.GeminiEar.Result.Failed)
-        } finally {
-            server.shutdown()
-        }
-        // The recording is a proper WAV: 44-byte header, 16-bit samples.
-        assertEquals(44 + 2 * 100, com.spacejump.app.stt.core.GeminiEar.wav(FloatArray(100)).size)
-    }
-
-
     private class Timed(override val name: String, private val waitMs: Long, private val fail: String? = null) : Planner {
         var asked = 0
         override suspend fun plan(request: PlanRequest, onMove: suspend (Move) -> Unit) {
@@ -385,7 +345,7 @@ class ReplayTest {
         }
     }
 
-    private val anyRequest = PlanRequest("x", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, null, 1L))
+    private val anyRequest = PlanRequest("x", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, 1L))
 
     /** Test 13: free-tier steps took up to 9.6 s. A slow main model is raced by the backup; the first answer wins. */
     @Test fun aSlowStepIsAskedAgainAndTheFirstAnswerWins() = runBlocking {
@@ -419,51 +379,13 @@ class ReplayTest {
         assertEquals(listOf<Move>(Move.Finish("deepseek")), moves)
     }
 
-    /** A screen that names its buttons, and counts screenshots. */
-    private class RichPhone : PhoneControl {
-        var shots = 0
-        private var n = 0L
-        override suspend fun capture(includeImage: Boolean): Screen {
-            val els = (1..15).map { Element(it, "button", "Item $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "Settings", "settings", keyboard = false, jpeg = null, takenAt = ++n)
-        }
-        override suspend fun perform(move: Move, screen: Screen) = Unit
-        override suspend fun fingerprint(): Int = 1
-        override suspend fun waitQuiet() = Unit
-        override suspend fun screenshot(): ByteArray {
-            shots++
-            return ByteArray(10)
-        }
-    }
-
-    /** Test 12/13: screenshot steps took 4 to 9.6 s, text-only 1 s. A screen that names its buttons goes as text only. */
-    @Test fun aReadableScreenGoesWithoutAScreenshotUnlessTheModelAsks() {
-        val phone = RichPhone()
-        val planner = Scripted { req -> if (req.history.isEmpty() && req.screen.jpeg == null && req.goal.contains("icon")) listOf(Move.Look) else listOf(Move.Finish("ok")) }
-        session(phone, planner) { pilot, logs, _ ->
-            pilot.onHeard("open the display settings", final = true)
-            waitUntil { logs.any { it.startsWith("Done") } }
-            assertEquals(0, phone.shots)
-            assertTrue(planner.requests.all { it.screen.jpeg == null })
-        }
-        val asking = RichPhone()
-        val planner2 = Scripted { req -> if (req.screen.jpeg == null) listOf(Move.Look) else listOf(Move.Finish("saw it")) }
-        session(asking, planner2) { pilot, logs, _ ->
-            pilot.onHeard("tap the gear icon", final = true)
-            waitUntil { logs.any { it.startsWith("Done") } }
-            assertEquals(1, asking.shots)
-            assertTrue(planner2.requests.last().screen.jpeg != null)
-        }
-    }
-
     /** Swiggy and Zomato hide their screens: the request carries notes on where things are, only for those apps. */
     @Test fun appNotesGoWithTheirApps() {
-        val swiggy = Screen(1080, 2400, emptyList(), "Swiggy", "in.swiggy.android", false, null, 1L)
+        val swiggy = Screen(1080, 2400, emptyList(), "Swiggy", "in.swiggy.android", false, 1L)
         val text = com.spacejump.app.model.Brief.user(PlanRequest("search for biryani", false, emptyList(), swiggy))
         assertTrue(text.contains("APP NOTES, Swiggy") && text.contains("View Cart"))
-        val home = Screen(1080, 2400, emptyList(), "Home", "launcher", false, null, 1L)
+        val home = Screen(1080, 2400, emptyList(), "Home", "launcher", false, 1L)
         assertTrue(com.spacejump.app.model.Brief.user(PlanRequest("order biryani on zomato", false, emptyList(), home)).contains("APP NOTES, Zomato"))
         assertFalse(com.spacejump.app.model.Brief.user(PlanRequest("what's the time", false, emptyList(), home)).contains("APP NOTES"))
-        assertEquals(Move.Look, com.spacejump.app.model.MoveCodec.decode("""{"do":"look"}"""))
     }
 }

@@ -1,6 +1,7 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
-import android.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -17,7 +18,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 class PlannerException(message: String) : Exception(message)
 
@@ -33,24 +33,19 @@ interface Planner {
 }
 
 object Models {
-    const val GEMINI_FLASH = "google/gemini-3.5-flash"
-    const val GPT_TERRA = "openai/gpt-6.1-terra"
-    const val DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash-1214"
-    const val CLAUDE_OPUS = "anthropic/claude-opus-5.5"
-
-    const val DEFAULT_MAIN = DEEPSEEK_FLASH
-    const val DEFAULT_BACKUP = GPT_TERRA
-
-    val choices = listOf(DEEPSEEK_FLASH, GPT_TERRA, GEMINI_FLASH, CLAUDE_OPUS)
-
-    /** The free brain's default: Google's Flash-Lite, the free tier with the most requests a day. */
-    const val FREE_GEMINI = "gemini-3.5-flash-lite"
+    /**
+     * The one brain. Google's Flash-Lite on AI Studio's free tier: the free tier with the most
+     * requests a day, and the only model this build asks for.
+     */
+    const val BRAIN = "gemini-3.5-flash-lite"
 }
 
-/** Where a planner's requests go. All of them speak the same OpenAI-style chat API. */
+/**
+ * Where a planner's requests go. The private build has one provider: Google AI Studio. There is
+ * no OpenRouter entry, and no header of any other service, because the host allowlist in [Net]
+ * would refuse them anyway.
+ */
 enum class Provider(val label: String, val url: String, val warmUrl: String) {
-    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "https://openrouter.ai/api/v1/models"),
-    /** Google AI Studio's free tier, with the user's own free key. */
     GEMINI(
         "Google AI Studio",
         "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -58,17 +53,38 @@ enum class Provider(val label: String, val url: String, val warmUrl: String) {
     ),
 }
 
-class OpenRouterPlanner(
-    private val modelId: String,
+/**
+ * The request body for one step: the instructions, the goal and the screen as text. There is no
+ * image branch at all, so no body this app builds can carry a picture.
+ */
+fun requestBody(modelId: String, request: PlanRequest): JSONObject {
+    val content = JSONArray().put(JSONObject().put("type", "text").put("text", Brief.user(request)))
+    return JSONObject()
+        .put("model", modelId)
+        .put("stream", true)
+        .put("max_tokens", 400)
+        .put("temperature", 0)
+        .put(
+            "messages", JSONArray()
+                .put(JSONObject().put("role", "system").put("content", Brief.system(request)))
+                .put(JSONObject().put("role", "user").put("content", content))
+        )
+        // As little thinking as the model allows: phone steps need speed, not long reasoning.
+        .put("reasoning_effort", "minimal")
+}
+
+/** Asks one model, over one allowed host, for the next moves. */
+class ModelPlanner(
+    private val modelId: String = Models.BRAIN,
     apiKey: String,
-    private val provider: Provider = Provider.OPENROUTER,
+    private val provider: Provider = Provider.GEMINI,
     /** Only for tests: send requests here instead of the provider's address. */
     private val urlOverride: String? = null,
+    /** Only for tests: a client of its own, with the test server's host allowed. */
+    private val client: OkHttpClient? = null,
 ) : Planner {
     private val apiKey = ApiKeys.clean(apiKey)
-    override val name: String = modelId.substringAfter('/')
-
-    private var sendsImages = true
+    override val name: String = modelId
 
     /** Google's own key header, used when its Bearer form of the key is turned down. */
     private var googleHeader = false
@@ -79,10 +95,7 @@ class OpenRouterPlanner(
 
     private class Retryable(message: String) : Exception(message)
 
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
-        .build()
+    private val http: OkHttpClient by lazy { client ?: Net.client(connectSeconds = 10, readSeconds = 20) }
 
     override suspend fun plan(request: PlanRequest, onMove: suspend (Move) -> Unit) {
         var produced = false
@@ -100,41 +113,15 @@ class OpenRouterPlanner(
 
     private suspend fun attempt(request: PlanRequest, onMove: suspend (Move) -> Unit) {
         lastTiming = null
-        val content = JSONArray().put(JSONObject().put("type", "text").put("text", Brief.user(request)))
-        request.screen.jpeg?.takeIf { sendsImages }?.let {
-            val url = "data:image/jpeg;base64," + Base64.encodeToString(it, Base64.NO_WRAP)
-            content.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", url)))
-        }
-        val body = JSONObject()
-            .put("model", modelId)
-            .put("stream", true)
-            .put("max_tokens", 400)
-            .put("temperature", 0)
-            .put(
-                "messages", JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", Brief.system(request)))
-                    .put(JSONObject().put("role", "user").put("content", content))
-            )
-        when (provider) {
-            Provider.OPENROUTER -> body
-                .put("provider", JSONObject().put("sort", "latency"))
-                .put("reasoning", JSONObject().put("effort", "low").put("exclude", true))
-            // As little thinking as the model allows: phone steps need speed, not long reasoning.
-            Provider.GEMINI -> body.put("reasoning_effort", "minimal")
-        }
+        val payload = requestBody(modelId, request).toString()
 
         val builder = Request.Builder()
             .url(urlOverride ?: provider.url)
             .header("Accept", "text/event-stream")
         if (googleHeader) builder.header("x-goog-api-key", apiKey) else builder.header("Authorization", "Bearer $apiKey")
-        if (provider == Provider.OPENROUTER) {
-            builder.header("HTTP-Referer", "https://github.com/ManiraM-1/spacejump").header("X-Title", "SpaceJump")
-        }
-        val payload = body.toString()
         val sentAt = System.nanoTime()
         var answeredAt = 0L
         var firstAt = 0L
-        val withImage = content.length() > 1
         val call = http.newCall(builder.post(payload.toRequestBody("application/json".toMediaType())).build())
         val cancelHook = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
         val stream = MoveStream()
@@ -145,28 +132,18 @@ class OpenRouterPlanner(
                     if (!response.isSuccessful) {
                         val why = reason(response.body?.string())
                         val code = response.code
-                        if (sendsImages && code == 413) {
-                            sendsImages = false
-                            throw Retryable("$name: request too large, retrying without the screenshot")
-                        }
-                        if (code == 429 && provider != Provider.OPENROUTER) {
+                        if (code == 429) {
                             // A free tier's per-minute or daily limit: waiting a second won't help.
                             val wait = response.header("Retry-After")?.toLongOrNull()
                             throw PlannerException(freeLimit(provider, name, wait))
                         }
-                        if (sendsImages && (code == 400 || code == 404) && why.contains("image", ignoreCase = true)) {
-                            sendsImages = false
-                            throw Retryable("$name: doesn't accept screenshots, retrying with text only")
-                        }
-                        if (provider == Provider.GEMINI && !googleHeader && code in listOf(400, 401, 403) &&
-                            !why.contains("image", ignoreCase = true)
-                        ) {
+                        if (provider == Provider.GEMINI && !googleHeader && code in listOf(400, 401, 403)) {
                             googleHeader = true
                             throw Retryable("$name: trying Google's own key header")
                         }
-                        if (code == 402) throw PlannerException(creditProblem(name, why))
                         if (code == 401 || code == 403) throw PlannerException(keyProblem(provider, name, code, why))
-                        if (code == 408 || code == 429 || code >= 500) throw Retryable("$name: HTTP $code $why".trim())
+                        if (code == 402) throw PlannerException("$name: ${provider.label} says this account can't pay for the request ($why)")
+                        if (code == 408 || code >= 500) throw Retryable("$name: HTTP $code $why".trim())
                         throw PlannerException("$name: HTTP $code $why".trim())
                     }
                     val source = response.body?.source() ?: throw PlannerException("$name: empty response")
@@ -203,7 +180,7 @@ class OpenRouterPlanner(
                 fun ms(from: Long, to: Long) = String.format(java.util.Locale.US, "%.1fs", (to - from) / 1e9)
                 lastTiming = "$name: service answered in ${ms(sentAt, answeredAt)}" +
                     (if (firstAt > 0) ", first words ${ms(answeredAt, firstAt)} later" else "") +
-                    ", sent ${payload.length / 1000} k characters" + if (withImage) " with a screenshot" else ""
+                    ", sent ${payload.length / 1000} k characters"
             }
         }
     }
@@ -235,34 +212,22 @@ fun keyProblem(provider: Provider, model: String, code: Int, why: String): Strin
     "$model: ${provider.label} didn't accept the key (HTTP $code${if (why.isNotEmpty()) ", $why" else ""}). " +
         "Paste the key again in SpaceJump Settings."
 
-/** A free provider said no because its per-minute or daily allowance is used up. */
+/** The free tier said no because its per-minute or daily allowance is used up. */
 fun freeLimit(provider: Provider, model: String, retryAfterSeconds: Long?): String =
     "$model: the free ${provider.label} limit is used up for now" +
         (retryAfterSeconds?.let { " (try again in about $it s)" } ?: " (per minute or per day)")
 
-/** OpenRouter's 402: the account's credits can't cover the request. Both models share one account. */
-fun creditProblem(model: String, why: String): String {
-    val waitAndRetry = why.contains("in-flight", ignoreCase = true)
-    return "$model: OpenRouter credits are too low" +
-        (if (waitAndRetry) " for this many requests at once" else "") +
-        ". Add credits on openrouter.ai (Settings, Credits). Both models use the same OpenRouter account."
-}
-
-/** Uses [main]; if it fails before producing any move, asks [backup] instead. */
 /**
- * The main model, with a backup that steps in three ways:
- * - the main model fails before its first move: the backup is asked instead;
- * - the main model is slow: past 1.6 times its usual time to the first move, the backup is asked
- *   too and whichever answers first is used (free tiers sometimes hold a 1 s request for 10 s);
- * - the main model hit its rate limit: it rests for a minute and the backup goes first;
- * - the task is stuck ([PlanRequest.stuck]): the backup, usually the stronger model, goes first.
+ * The main model, with a backup that steps in when the main one fails or is slow. The private
+ * build has one model, so [backup] is null and this simply runs [main]; the class stays because
+ * the session code and the tests use it.
  */
 class BackedUpPlanner(
     private val main: Planner,
     private val backup: Planner?,
     private val note: (String) -> Unit = {},
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
-    /** Ask the backup too when the main model is slow. Off for paid models, where it doubles the cost. */
+    /** Ask the backup too when the main model is slow. Off when there is only one model. */
     private val race: Boolean = true,
 ) : Planner {
     override val name: String get() = main.name
@@ -336,7 +301,6 @@ class BackedUpPlanner(
                     val (p, error) = done.receive()
                     val won = winner.get()
                     if (error == null) {
-                        // Finished: the winner, or a model that had nothing to say before anyone else spoke.
                         if (won == null || won === p) {
                             served = p
                             return@coroutineScope
@@ -348,8 +312,6 @@ class BackedUpPlanner(
                         restUntil = clock() + REST_MS
                         note("${main.name} hit its limit, so ${backup.name} goes first for a minute")
                     }
-                    // The backup uses the same OpenRouter account, so it can't help when credits ran out.
-                    if (error.message?.contains("credits are too low") == true) throw error
                     val other = if (p === first) second else first
                     when {
                         jobs[other] == null -> {

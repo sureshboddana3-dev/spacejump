@@ -13,7 +13,7 @@ class AnchorTest {
         Element(id, "button", name, "", left, top, left + 200, top + 200, editable = false, toggle = false)
 
     private fun screen(pkg: String, vararg els: Element) =
-        Screen(1000, 2000, els.toList(), "Calc ($pkg)", pkg, keyboard = false, jpeg = null, takenAt = els.size.toLong())
+        Screen(1000, 2000, els.toList(), "Calc ($pkg)", pkg, keyboard = false, takenAt = els.size.toLong())
 
     private val before = screen("calc", key(1, "1", 0, 1200), key(2, "2", 250, 1200), key(3, "+", 750, 1200))
 

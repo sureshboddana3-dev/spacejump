@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.stt
 
 import android.content.Context
@@ -7,7 +9,6 @@ import android.os.SystemClock
 import com.spacejump.app.agent.Echo
 import com.spacejump.app.speech.Listening
 import com.spacejump.app.stt.core.Endpointer
-import com.spacejump.app.stt.core.GeminiEar
 import com.spacejump.app.stt.core.LanguagePick
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,12 +33,9 @@ class ModelListener(
     private val onBargeIn: () -> Unit = {},
     /** The models can't be used; the reason is in plain words. */
     private val onGiveUp: (String) -> Unit = {},
-    /** Gemini, hearing each command's recording with the user's Google key; null when there's no key. */
-    private val ear: com.spacejump.app.stt.core.GeminiEar? = null,
     private val englishOnly: Boolean = false,
 ) : Listening {
 
-    /** Names of the apps on the phone, so Gemini can spell them right. */
     @Volatile var apps: List<String> = emptyList()
     override var bias: List<String> = emptyList()
 
@@ -47,17 +45,10 @@ class ModelListener(
         /** A sentence taking longer than this to write down counts as slow. */
         const val SLOW_MS = 4000L
         const val SLOW_OR_FAILED_LIMIT = 2
-        /** After this many failed hearings in a row (a used-up free allowance, no internet), Gemini rests a while. */
-        const val EAR_REST_MS = 60_000L
-        /** Under 0.4 s of sound is a click or a breath, not worth asking Gemini about. */
-        const val MIN_EAR_SAMPLES = 6_400
     }
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "SpaceJump-stt") }
-    private val network = Executors.newSingleThreadExecutor { Thread(it, "SpaceJump-ear") }
-    private var earFails = 0
-    private var earRestUntil = 0L
     private val endpointer = SttEngine.sentenceFinder(context)
     private var mic: MicFrames? = null
     @Volatile private var running = false
@@ -187,7 +178,7 @@ class ModelListener(
             SttEngine.hear(context, language, audio)
         } catch (e: Throwable) {
             trouble("The speech model failed (${e.message})")
-            main.post { if (running) understand(audio, "", null) }
+            main.post { if (running) understand("", null) }
             return
         }
         val ms = SystemClock.elapsedRealtime() - started
@@ -199,58 +190,13 @@ class ModelListener(
             onNote("$which: \u201C${heard.text.trim()}\u201D ($seconds s of speech, written in $ms ms" +
                 (heard.english?.let { e -> heard.telugu?.let { t -> "; English ${e.ms} ms, Telugu ${t.ms} ms" } } ?: "") + ")" +
                 (heard.other?.let { ", other model heard \u201C$it\u201D" } ?: ""))
-            understand(audio, heard.text.trim(), heard.other)
+            understand(heard.text.trim(), heard.other)
         }
     }
 
-    /**
-     * Main thread. A short, safe command ("open Swiggy", "stop", "yes") goes on at once on the
-     * model's words, so it isn't slowed down. Anything else is heard again by Gemini, whose words
-     * are used; the model's words go along as another guess. Without Gemini, the model's words go on.
-     */
-    private fun understand(audio: FloatArray, modelText: String, other: String?) {
-        val now = SystemClock.elapsedRealtime()
-        val ear = ear?.takeIf { now >= earRestUntil }
-        if (ear == null || audio.size < MIN_EAR_SAMPLES || quick(modelText)) {
-            deliver(modelText, listOfNotNull(other))
-            return
-        }
-        val apps = apps
-        network.execute {
-            val result = ear.hear(audio, modelText, apps, englishOnly)
-            main.post {
-                if (!running) return@post
-                when (result) {
-                    is com.spacejump.app.stt.core.GeminiEar.Result.Heard -> {
-                        earFails = 0
-                        onNote("Gemini heard: \u201C${result.said}\u201D in ${result.ms} ms" + if (!result.forMe) ", not meant for me" else "")
-                        when {
-                            !result.forMe -> {
-                                onNote("Ignored: it didn't sound like it was meant for me")
-                                onFinal("", emptyList())
-                            }
-                            result.said.isBlank() -> deliver(modelText, listOfNotNull(other))
-                            else -> deliver(result.said, listOfNotNull(modelText.takeIf { it.isNotBlank() }, other))
-                        }
-                    }
-                    is com.spacejump.app.stt.core.GeminiEar.Result.Failed -> {
-                        onNote("Gemini couldn't hear this one (${result.why}), so the on-device words are used for it")
-                        // Only a used-up allowance or no internet stops the asking for a while. A slow
-                        // answer is one slow answer: the next sentence asks again.
-                        if (result.kind == GeminiEar.Trouble.NETWORK) earFails++
-                        if (GeminiEar.rests(result.kind, earFails)) {
-                            earRestUntil = SystemClock.elapsedRealtime() + EAR_REST_MS
-                            earFails = 0
-                            onNote(
-                                if (result.kind == GeminiEar.Trouble.QUOTA) "Google's free allowance is used up for now, so for a minute only the on-device model hears you"
-                                else "No internet, so for a minute only the on-device model hears you"
-                            )
-                        }
-                        deliver(modelText, listOfNotNull(other))
-                    }
-                }
-            }
-        }
+    /** Main thread. The on-device model's words go straight on: no recording is sent anywhere to hear them. */
+    private fun understand(modelText: String, other: String?) {
+        deliver(modelText, listOfNotNull(other))
     }
 
     /** Words that are safe and quick to act on at once, even from the on-device model. */
@@ -287,7 +233,6 @@ class ModelListener(
         mic = null
         endpointer.reset()
         main.removeCallbacksAndMessages(null)
-        network.shutdownNow()
         // Give the memory back once listening ends.
         worker.execute { SttEngine.closeAll() }
         worker.shutdown()

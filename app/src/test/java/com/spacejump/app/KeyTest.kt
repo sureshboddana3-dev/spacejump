@@ -1,7 +1,9 @@
 package com.spacejump.app
 
 import com.spacejump.app.model.ApiKeys
-import com.spacejump.app.model.OpenRouterPlanner
+import com.spacejump.app.model.ModelPlanner
+import com.spacejump.app.model.Net
+import com.spacejump.app.model.Provider
 import com.spacejump.app.model.PlanRequest
 import com.spacejump.app.model.PlannerException
 import com.spacejump.app.model.Screen
@@ -44,15 +46,19 @@ class KeyTest {
 
     private fun request() = PlanRequest(
         goal = "open youtube", speaking = false, history = emptyList(),
-        screen = Screen(1000, 2000, emptyList(), "Home (launcher)", "launcher", keyboard = false, jpeg = null, takenAt = 1L),
+        screen = Screen(1000, 2000, emptyList(), "Home (launcher)", "launcher", keyboard = false, takenAt = 1L),
     )
 
     @Test fun theKeyIsSentAndARefusalSaysWhatToDo() {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Missing Authentication header","code":401}}"""))
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"Missing Authentication header","code":401}}""")) }
         server.start()
         try {
-            val planner = OpenRouterPlanner("deepseek/x", " sk-or-v1-test\n", urlOverride = server.url("/chat").toString())
+            val planner = ModelPlanner(
+                "gemini-3.5-flash-lite", " sk-or-v1-test\n", Provider.GEMINI,
+                urlOverride = server.url("/chat").toString(),
+                client = Net.client(2, 2, setOf("127.0.0.1", "localhost")),
+            )
             try {
                 runBlocking { planner.plan(request()) { } }
                 fail("a 401 must not pass")
@@ -62,7 +68,8 @@ class KeyTest {
             }
             val sent = server.takeRequest()
             assertEquals("Bearer sk-or-v1-test", sent.getHeader("Authorization"))
-            assertEquals(1, server.requestCount)
+            // A 401 is tried once more with Google's own key header, then reported.
+            assertEquals(2, server.requestCount)
         } finally {
             server.shutdown()
         }

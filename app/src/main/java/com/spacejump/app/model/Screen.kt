@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
 data class Element(
@@ -20,6 +22,13 @@ data class Element(
     fun contains(x: Int, y: Int) = x in left..right && y in top..bottom
 }
 
+/**
+ * One reading of the screen: what accessibility reports, as text.
+ *
+ * There is deliberately no picture here. The private build cannot capture the screen at all (the
+ * accessibility service has canTakeScreenshot="false" and no screenshot code is left), so a screen
+ * has nowhere to carry an image and no request can contain one. See MODIFICATIONS.md.
+ */
 class Screen(
     val widthPx: Int,
     val heightPx: Int,
@@ -27,11 +36,8 @@ class Screen(
     val appLabel: String,
     val pkg: String,
     val keyboard: Boolean,
-    val jpeg: ByteArray?,
     val takenAt: Long,
     val pkgs: List<String> = listOf(pkg),
-    /** A tiny picture of the screen (16 by 16 brightness bits), for telling screens apart when the app hides its views. */
-    val look: LongArray? = null,
     /** What the reading found when an app hides its views, for the session log. */
     val hiddenNote: String? = null,
 ) {
@@ -42,21 +48,12 @@ class Screen(
 
     fun element(id: Int): Element? = elements.firstOrNull { it.id == id }
 
-    /** The same reading with a screenshot added. */
-    fun withImage(image: ByteArray?, look: LongArray? = null): Screen =
-        Screen(widthPx, heightPx, elements, appLabel, pkg, keyboard, image, takenAt, pkgs, look ?: this.look, hiddenNote)
-
     /**
-     * The same screen as [other]: the same views, and, when both have a tiny picture, a picture
-     * that looks the same. An app that hides its views gives the same (empty) view list on every
-     * page, so without the picture every page looked like the last one.
+     * The same screen as [other]: the same views with the same text, on the same app. An app that
+     * hides its views gives the same (empty) list on every page, so a hidden screen is never
+     * treated as the same place twice; the mission hands back instead of guessing.
      */
-    fun samePlace(other: Screen): Boolean {
-        if (contentPrint != other.contentPrint) return false
-        val a = look ?: return true
-        val b = other.look ?: return true
-        return Looks.distance(a, b) <= Looks.SAME_MAX
-    }
+    fun samePlace(other: Screen): Boolean = contentPrint == other.contentPrint
 
     /** How many elements have a name or label the model can read. */
     val namedCount: Int get() = elements.count { it.name.isNotBlank() || it.ref.isNotBlank() }
@@ -114,23 +111,3 @@ data class PlanRequest(
     /** The last step worked but left the screen looking the same: is the request already done? */
     val doneCheck: Boolean = false,
 )
-
-/** Tiny brightness pictures of screens and how far apart two of them are. */
-object Looks {
-    /** Out of 256 bits: more than this many differences is another screen, fewer is the same one. */
-    const val SAME_MAX = 20
-
-    fun distance(a: LongArray, b: LongArray): Int {
-        var d = 0
-        for (i in 0 until minOf(a.size, b.size)) d += java.lang.Long.bitCount(a[i] xor b[i])
-        return d + 64 * kotlin.math.abs(a.size - b.size)
-    }
-
-    /** 256 brightness values (16 by 16, row by row) to 256 bits: brighter than their average or not. */
-    fun fromGray(gray: IntArray): LongArray {
-        val mean = gray.average()
-        val bits = LongArray((gray.size + 63) / 64)
-        gray.forEachIndexed { i, g -> if (g > mean) bits[i / 64] = bits[i / 64] or (1L shl (i % 64)) }
-        return bits
-    }
-}

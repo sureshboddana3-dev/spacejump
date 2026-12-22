@@ -55,7 +55,7 @@ class SpeechTest {
 
     @Test fun findsClearAllOnTheRecentsScreen() {
         fun el(id: Int, name: String) = Element(id, "button", name, "", 0, id * 100, 1000, id * 100 + 80, editable = false, toggle = false)
-        fun screen(vararg els: Element) = Screen(1000, 2000, els.toList(), "Launcher", "launcher", keyboard = false, jpeg = null, takenAt = 1L)
+        fun screen(vararg els: Element) = Screen(1000, 2000, els.toList(), "Launcher", "launcher", keyboard = false, takenAt = 1L)
         assertEquals(3, RecentsScreen.clearAll(screen(el(1, "YouTube"), el(2, "Screenshot"), el(3, "Clear all")))?.id)
         assertEquals(1, RecentsScreen.clearAll(screen(el(1, "Close all"), el(2, "Calculator")))?.id)
         assertNull(RecentsScreen.clearAll(screen(el(1, "YouTube"), el(2, "Calculator"))))

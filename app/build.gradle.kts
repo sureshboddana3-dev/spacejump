@@ -17,11 +17,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.spacejump.app"
+        // A separate id from the original app, so this build installs beside it and neither
+        // one's settings or key are touched. Changed for the private build.
+        applicationId = "com.spacejump.private"
         minSdk = 30
         targetSdk = 35
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}-private"
         manifestPlaceholders["appLabel"] = "@string/app_name"
         // The speech engine is native code; phones from the last several years are 64-bit ARM.
         ndk {

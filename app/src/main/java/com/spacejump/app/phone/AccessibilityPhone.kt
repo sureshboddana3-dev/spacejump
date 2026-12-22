@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.phone
 
 import android.accessibilityservice.AccessibilityService
@@ -79,7 +81,6 @@ class AccessibilityPhone(
 
     @Volatile
     private var lastEventAt = 0L
-    private var lastShotAt = 0L
     private var apps: List<Pair<String, String>>? = null
     private val readings = LinkedHashMap<Long, Reading>()
 
@@ -90,7 +91,7 @@ class AccessibilityPhone(
 
     private fun bounds(): Rect = Rect(service.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds)
 
-    override suspend fun capture(includeImage: Boolean): Screen {
+    override suspend fun capture(): Screen {
         val size = bounds()
         val (roots, active) = roots(size)
         checkWindows()
@@ -111,7 +112,6 @@ class AccessibilityPhone(
             appLabel = label,
             pkg = pkg,
             keyboard = service.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD },
-            jpeg = if (includeImage) shot(size)?.first else null,
             takenAt = takenAt,
             pkgs = pkgs.ifEmpty { listOf(pkg) },
             hiddenNote = if (reading.elements.count { it.name.isNotBlank() } < HIDDEN_NAMED) describeHidden(roots) else null,
@@ -190,11 +190,8 @@ class AccessibilityPhone(
         return SplitState.isSplit(windowsNow(), b.width(), b.height())
     }
 
-    override suspend fun fingerprint(): Int = capture(includeImage = false).fingerprint
+    override suspend fun fingerprint(): Int = capture().fingerprint
 
-    override suspend fun screenshot(): ByteArray? = shot(bounds())?.first
-
-    override suspend fun shot(): Pair<ByteArray, LongArray?>? = shot(bounds())
 
     /** True when the screen sent any change within [ms] after [since]. */
     private suspend fun eventSince(since: Long, ms: Long): Boolean {
@@ -608,7 +605,7 @@ class AccessibilityPhone(
         val b = bounds()
         var closed = 0
         repeat(max) {
-            val before = capture(includeImage = false)
+            val before = capture()
             val p = Path().apply {
                 moveTo(b.width() / 2f, b.height() * 0.5f)
                 lineTo(b.width() / 2f, b.height() * 0.06f)
@@ -619,7 +616,7 @@ class AccessibilityPhone(
                 return closed
             }
             delay(450)
-            val after = capture(includeImage = false)
+            val after = capture()
             // The same screen after a swipe: nothing was left to close, or the swipe isn't how this phone does it.
             if (after.contentPrint == before.contentPrint) return closed
             closed++
@@ -709,87 +706,9 @@ class AccessibilityPhone(
         }
     }
 
-    // ---- screenshot ----
-
-    private class ShotFailed(code: Int) : Exception("Screenshot failed ($code)")
-
-    private suspend fun shot(size: Rect): Pair<ByteArray, LongArray?>? {
-        for (attempt in 1..3) {
-            val wait = SHOT_GAP_MS - (SystemClock.elapsedRealtime() - lastShotAt)
-            if (wait > 0) delay(wait)
-            checkWindows()
-            val bitmap = try {
-                grab()
-            } catch (e: ShotFailed) {
-                null
-            }
-            lastShotAt = SystemClock.elapsedRealtime()
-            if (bitmap != null) {
-                try {
-                    checkWindows()
-                } catch (e: Exception) {
-                    bitmap.recycle()
-                    throw e
-                }
-                return withContext(Dispatchers.Default) {
-                    val scale = minOf(1f, IMAGE_WIDTH.toFloat() / size.width().coerceAtLeast(1))
-                    val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
-                    val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
-                    val small = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, w, h, true) else bitmap
-                    val out = ByteArrayOutputStream()
-                    small.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
-                    val look = lookOf(small)
-                    if (small !== bitmap) small.recycle()
-                    bitmap.recycle()
-                    out.toByteArray() to look
-                }
-            }
-        }
-        return null
-    }
-
-    /** The screen shrunk to 16 by 16 brightness values: two pages of an app that hides its views still look different. */
-    private fun lookOf(bitmap: Bitmap): LongArray {
-        val tiny = Bitmap.createScaledBitmap(bitmap, LOOK_SIDE, LOOK_SIDE, true)
-        val px = IntArray(LOOK_SIDE * LOOK_SIDE)
-        tiny.getPixels(px, 0, LOOK_SIDE, 0, 0, LOOK_SIDE, LOOK_SIDE)
-        if (tiny !== bitmap) tiny.recycle()
-        val gray = IntArray(px.size) { i ->
-            val c = px[i]
-            ((c shr 16 and 0xFF) * 30 + (c shr 8 and 0xFF) * 59 + (c and 0xFF) * 11) / 100
-        }
-        return Looks.fromGray(gray)
-    }
-
-    private suspend fun grab(): Bitmap = suspendCancellableCoroutine { cont ->
-        service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor,
-            object : AccessibilityService.TakeScreenshotCallback {
-                override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                    val buffer = result.hardwareBuffer
-                    val hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
-                    val copy = hw?.copy(Bitmap.Config.ARGB_8888, false)
-                    hw?.recycle()
-                    buffer.close()
-                    if (!cont.isActive) return
-                    if (copy != null) cont.resume(copy) else cont.resumeWithException(ShotFailed(-1))
-                }
-
-                override fun onFailure(errorCode: Int) {
-                    if (cont.isActive) cont.resumeWithException(ShotFailed(errorCode))
-                }
-            })
-    }
-
     companion object {
-        // The screenshot was 720 px wide at quality 62: about 115 KB, which made each request
-        // about 160 k characters and several seconds slower. 480 px at 55 keeps buttons and text
-        // readable at about a third of the size.
-        const val IMAGE_WIDTH = 480
-        const val JPEG_QUALITY = 55
-        const val LOOK_SIDE = 16
         /** Fewer named views than this: the screen hides itself, and the log says what it shows. */
         const val HIDDEN_NAMED = 4
-        const val SHOT_GAP_MS = 350L
         /** The screen counts as settled after this long with no accessibility events... */
         const val QUIET_GAP_MS = 200L
         /** How long typing waits for a field that a tap has just opened. */

@@ -52,12 +52,12 @@ class InterruptTest {
     private open class FakePhone(var named: Int = 15) : PhoneControl {
         val done = mutableListOf<Move>()
         var cards = 0
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = (1..named).map { Element(it, "button", "Item $it", "", 0, it * 60, 1000, it * 60 + 50, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "App (app)", "app", keyboard = false, jpeg = null, takenAt = System.nanoTime())
+            return Screen(1000, 2000, els, "App (app)", "app", keyboard = false, takenAt = System.nanoTime())
         }
         override suspend fun perform(move: Move, screen: Screen) { done.add(move) }
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun dismissRecentCards(selfPkg: String, max: Int): Int = cards
     }

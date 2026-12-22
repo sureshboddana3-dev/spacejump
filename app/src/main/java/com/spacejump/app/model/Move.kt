@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
 enum class Dir { UP, DOWN, LEFT, RIGHT }
@@ -36,8 +38,6 @@ sealed interface Move {
     data class Remember(val kind: FactKind, val said: String, val means: String, val app: String?, val asked: Boolean) : Talk
     /** The user asked to forget what was kept about [said]. */
     data class Forget(val said: String) : Talk
-    /** The model wants a screenshot with the next screen, to see what the element list doesn't show. */
-    data object Look : Talk
 
     val markedSensitive: Boolean
         get() = when (this) {
@@ -76,6 +76,5 @@ sealed interface Move {
             is YourTurn -> "Your turn"
             is Remember -> "Remembering"
             is Forget -> "Forgetting"
-            Look -> "Looking"
         }
 }

@@ -28,7 +28,7 @@ class PilotTest {
         private var shots = 0L
         private val keys = listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "+", "=")
 
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = mutableListOf<Element>()
             if (display.isNotEmpty()) els.add(Element(1, "text", display, "", 0, 100, 1000, 300, editable = false, toggle = false))
             keys.forEachIndexed { i, k ->
@@ -36,7 +36,7 @@ class PilotTest {
                 val top = 800 + (i / 3) * 250
                 els.add(Element(els.size + 1, "button", k, "", left, top, left + 333, top + 250, editable = false, toggle = false))
             }
-            return Screen(1000, 2000, els, "Calculator (calc)", "calc", keyboard = false, jpeg = null, takenAt = ++shots)
+            return Screen(1000, 2000, els, "Calculator (calc)", "calc", keyboard = false, takenAt = ++shots)
         }
 
         override suspend fun perform(move: Move, screen: Screen) {
@@ -49,7 +49,7 @@ class PilotTest {
             display = if (key == "=") display.split("+").sumOf { it.toInt() }.toString() else display + key
         }
 
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
     }
 

@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.data
 
 import android.content.Context
@@ -58,11 +60,7 @@ class SecretStore(context: Context) {
     private val prefs = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)
     private val sealer = Sealer(ALIAS)
 
-    var openRouterKey: String
-        get() = read(OPENROUTER)
-        set(value) = write(OPENROUTER, value)
-
-    /** The user's own free Google AI Studio key, for the free brain (experiment). */
+    /** The user's own free Google AI Studio key: the app's only brain. */
     var geminiKey: String
         get() = read(GEMINI)
         set(value) = write(GEMINI, value)
@@ -88,7 +86,6 @@ class SecretStore(context: Context) {
 
     companion object {
         private const val ALIAS = "spacejump_secrets"
-        private const val OPENROUTER = "openrouter"
         private const val GEMINI = "gemini"
     }
 }
@@ -96,13 +93,10 @@ class SecretStore(context: Context) {
 class AppSettings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    var primaryModel: String
-        get() = prefs.getString("model_main", Models.DEFAULT_MAIN) ?: Models.DEFAULT_MAIN
-        set(value) = prefs.edit().putString("model_main", value.trim()).apply()
-
-    var fallbackModel: String
-        get() = prefs.getString("model_backup", Models.DEFAULT_BACKUP) ?: Models.DEFAULT_BACKUP
-        set(value) = prefs.edit().putString("model_backup", value.trim()).apply()
+    /** The one model this build asks for. */
+    var brainModel: String
+        get() = prefs.getString("model_brain", Models.BRAIN) ?: Models.BRAIN
+        set(value) = prefs.edit().putString("model_brain", value.trim().ifEmpty { Models.BRAIN }).apply()
 
     var language: String
         get() = prefs.getString("language", SpeechLanguage.AUTO) ?: SpeechLanguage.AUTO
@@ -117,13 +111,4 @@ class AppSettings(context: Context) {
     var learnFromTasks: Boolean
         get() = prefs.getBoolean("learn_from_tasks", true)
         set(value) = prefs.edit().putBoolean("learn_from_tasks", value).apply()
-
-    /** Experiment: plan with the free Google AI Studio tier first (OpenRouter stays the backup). */
-    var freeBrain: Boolean
-        get() = prefs.getBoolean("free_brain", false)
-        set(value) = prefs.edit().putBoolean("free_brain", value).apply()
-
-    var freeBrainModel: String
-        get() = prefs.getString("free_brain_model", Models.FREE_GEMINI) ?: Models.FREE_GEMINI
-        set(value) = prefs.edit().putString("free_brain_model", value.trim().ifEmpty { Models.FREE_GEMINI }).apply()
 }

@@ -1,8 +1,10 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.stt
 
 import android.content.Context
+import com.spacejump.app.model.Net
 import com.spacejump.app.stt.core.ModelCatalog
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
@@ -11,10 +13,8 @@ import java.util.concurrent.TimeUnit
 /** Downloads speech models into the app's own storage, and deletes them again. */
 class ModelStore(context: Context) {
     private val root = File(context.filesDir, "stt")
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .build()
+    // Through the app's one way out: only huggingface.co is allowed for these downloads.
+    private val client = Net.client(connectSeconds = 20, readSeconds = 60)
 
     fun dir(entry: ModelCatalog.Entry) = File(root, entry.id)
 

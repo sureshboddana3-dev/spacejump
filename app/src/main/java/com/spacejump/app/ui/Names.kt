@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
 import com.spacejump.app.agent.SpeechLanguage
@@ -5,10 +7,7 @@ import com.spacejump.app.model.Models
 
 object Names {
     private val models = linkedMapOf(
-        Models.DEEPSEEK_FLASH to "DeepSeek V4.1 Flash",
-        Models.GPT_TERRA to "GPT-6.1 Terra",
-        Models.GEMINI_FLASH to "Gemini 3.5 Flash",
-        Models.CLAUDE_OPUS to "Claude Opus 5.5",
+        Models.BRAIN to "Gemini 3.5 Flash-Lite (free)",
     )
 
     val modelIds: List<String> get() = models.keys.toList()

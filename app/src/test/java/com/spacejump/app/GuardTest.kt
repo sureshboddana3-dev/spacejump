@@ -13,7 +13,7 @@ class GuardTest {
         Element(id, role, name, "", 0, top, 1000, top + 80, editable, toggle = false)
 
     private fun screen(pkg: String, vararg els: Element) =
-        Screen(1000, 2000, els.toList(), "App ($pkg)", pkg, keyboard = false, jpeg = null, takenAt = 1L)
+        Screen(1000, 2000, els.toList(), "App ($pkg)", pkg, keyboard = false, takenAt = 1L)
 
     @Test fun payButtonNeedsCountdown() {
         val s = screen("com.example.shop", el(1, "Pay now"), el(2, "Back"))
@@ -51,11 +51,11 @@ class GuardTest {
     @Test fun splitScreenKeepsTheChecksOfBothApps() {
         val chatHalf = Element(1, "field", "Message", "", 0, 1200, 1000, 1300, editable = true, toggle = false, pkg = "com.whatsapp")
         val split = Screen(1000, 2000, listOf(chatHalf), "Split", "com.google.android.youtube", keyboard = true,
-            jpeg = null, takenAt = 1L, pkgs = listOf("com.google.android.youtube", "com.whatsapp"))
+            takenAt = 1L, pkgs = listOf("com.google.android.youtube", "com.whatsapp"))
         assertNotNull(Guard.check(Move.Type("hi", submit = true), split))
         val selfHalf = Element(1, "button", "Save key", "", 0, 1200, 1000, 1300, editable = false, toggle = false, pkg = "com.spacejump.app")
         val withSelf = Screen(1000, 2000, listOf(selfHalf), "Split", "com.google.android.youtube", keyboard = false,
-            jpeg = null, takenAt = 1L, pkgs = listOf("com.google.android.youtube", "com.spacejump.app"))
+            takenAt = 1L, pkgs = listOf("com.google.android.youtube", "com.spacejump.app"))
         assertNotNull(Guard.forbidden(Move.Tap(1), withSelf, "com.spacejump.app"))
     }
 }

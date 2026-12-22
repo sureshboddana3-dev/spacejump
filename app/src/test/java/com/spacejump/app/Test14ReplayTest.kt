@@ -9,26 +9,21 @@ import com.spacejump.app.model.Element
 import com.spacejump.app.model.Move
 import com.spacejump.app.model.PlanRequest
 import com.spacejump.app.model.Planner
+import com.spacejump.app.model.Models
 import com.spacejump.app.model.Provider
 import com.spacejump.app.model.Screen
 import com.spacejump.app.phone.PhoneControl
 import com.spacejump.app.stt.Repeats
-import com.spacejump.app.stt.core.GeminiEar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.TimeUnit
 
 /** The Combined Test 14 session log, replayed: each test is one thing that went wrong there. */
 class Test14ReplayTest {
@@ -37,25 +32,15 @@ class Test14ReplayTest {
     private val gpt = "gpt-6.1-terra"
     private val lite = "gemini-3.5-flash-lite"
 
-    /** Test 14: saving a Google key made Flash-Lite the main brain. The user's own models think first. */
-    @Test fun theUsersOwnModelsThinkFirst() {
-        val both = Brains.pick("sk-or-test", "AQ.test", deepseek, gpt, lite)!!
-        assertEquals(Brains.Brain(deepseek, Provider.OPENROUTER), both.main)
-        assertEquals(Brains.Brain(gpt, Provider.OPENROUTER), both.backup)
-        assertFalse("paid models never race", both.race)
+    /** The private build has one brain: Google's free Flash-Lite, and nothing to race against. */
+    @Test fun theGoogleKeyIsTheOnlyBrain() {
+        val one = Brains.pick("AQ.test", lite)!!
+        assertEquals(Brains.Brain(lite, Provider.GEMINI), one.main)
+        assertNull(one.backup)
+        assertFalse("nothing to race", one.race)
 
-        val noBackupSet = Brains.pick("sk-or-test", "AQ.test", deepseek, "", lite)!!
-        assertEquals(Brains.Brain(deepseek, Provider.OPENROUTER), noBackupSet.main)
-        assertEquals(Brains.Brain(lite, Provider.GEMINI), noBackupSet.backup)
-
-        val googleOnly = Brains.pick("", "AQ.test", deepseek, gpt, lite)!!
-        assertEquals(Brains.Brain(lite, Provider.GEMINI), googleOnly.main)
-        assertNull(googleOnly.backup)
-
-        val openRouterOnly = Brains.pick("sk-or-test", "", deepseek, gpt, lite)!!
-        assertEquals(Brains.Brain(gpt, Provider.OPENROUTER), openRouterOnly.backup)
-
-        assertNull(Brains.pick("", "", deepseek, gpt, lite))
+        assertEquals(Brains.Brain(Models.BRAIN, Provider.GEMINI), Brains.pick("AQ.test")!!.main)
+        assertNull("no key, no brain", Brains.pick("", lite))
     }
 
     private class Timed(override val name: String, private val waitMs: Long) : Planner {
@@ -67,7 +52,7 @@ class Test14ReplayTest {
         }
     }
 
-    private val anyRequest = PlanRequest("x", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, null, 1L))
+    private val anyRequest = PlanRequest("x", false, emptyList(), Screen(1000, 2000, emptyList(), "Home", "launcher", false, 1L))
 
     /** Test 14: every slow step was sent to both models, doubling the paid calls. Without racing, only one is asked. */
     @Test fun aSlowPaidStepIsNotSentTwice() = runBlocking {
@@ -77,43 +62,6 @@ class Test14ReplayTest {
         BackedUpPlanner(main, backup, race = false).plan(anyRequest) { moves.add(it) }
         assertEquals(listOf<Move>(Move.Finish(deepseek)), moves)
         assertEquals(0, backup.asked)
-    }
-
-    private fun heard(said: String) = JSONObject().put("candidates", JSONArray().put(JSONObject().put("content",
-        JSONObject().put("parts", JSONArray().put(JSONObject().put("text", JSONObject().put("said", said).put("for_me", true).toString())))))).toString()
-
-    /**
-     * Test 14, 12:03: Gemini heard "open camera" right in 1.27 s, then three slow answers switched it
-     * off for two minutes and the on-device model's guesses took over. A slow answer is now one slow
-     * answer: the next sentence asks Gemini again. Only a used-up allowance rests it.
-     */
-    @Test fun aSlowAnswerDoesntSwitchGeminiOff() {
-        val server = MockWebServer()
-        server.enqueue(MockResponse().setBody(heard("open camera")))
-        repeat(3) { server.enqueue(MockResponse().setBody(heard("late")).setHeadersDelay(3, TimeUnit.SECONDS)) }
-        server.enqueue(MockResponse().setBody(heard("take a picture")))
-        server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"message":"Resource has been exhausted (e.g. check quota)."}}"""))
-        server.start()
-        try {
-            val ear = GeminiEar("AQ.test", url = server.url("/hear").toString(), timeoutMs = 600)
-            val audio = FloatArray(8_000)
-            assertEquals("open camera", (ear.hear(audio, "", emptyList(), true) as GeminiEar.Result.Heard).said)
-            var networkFails = 0
-            repeat(3) {
-                val slow = ear.hear(audio, "", emptyList(), true) as GeminiEar.Result.Failed
-                assertEquals(GeminiEar.Trouble.SLOW, slow.kind)
-                if (slow.kind == GeminiEar.Trouble.NETWORK) networkFails++
-                assertFalse("a slow answer never rests Gemini", GeminiEar.rests(slow.kind, networkFails))
-            }
-            assertEquals("take a picture", (ear.hear(audio, "", emptyList(), true) as GeminiEar.Result.Heard).said)
-            val limit = ear.hear(audio, "", emptyList(), true) as GeminiEar.Result.Failed
-            assertEquals(GeminiEar.Trouble.QUOTA, limit.kind)
-            assertTrue(GeminiEar.rests(limit.kind, 0))
-        } finally {
-            server.shutdown()
-        }
-        assertFalse(GeminiEar.rests(GeminiEar.Trouble.NETWORK, 1))
-        assertTrue(GeminiEar.rests(GeminiEar.Trouble.NETWORK, GeminiEar.NETWORK_FAILS_TO_REST))
     }
 
     /** Test 14: the overlay showed "Open camera. Open camera. Open camera." The phrase is kept once. */
@@ -134,15 +82,15 @@ class Test14ReplayTest {
     private class Camera : PhoneControl {
         var presses = 0
         private var n = 0L
-        override suspend fun capture(includeImage: Boolean): Screen {
+        override suspend fun capture(): Screen {
             val els = listOf(Element(17, "button", "", "", 420, 1600, 580, 1760, editable = false, toggle = false)) +
                 (1..10).map { Element(it, "text", "Mode $it", "", it * 80, 1500, it * 80 + 70, 1550, editable = false, toggle = false) }
-            return Screen(1000, 2000, els, "Camera", "camera", keyboard = false, jpeg = null, takenAt = ++n)
+            return Screen(1000, 2000, els, "Camera", "camera", keyboard = false, takenAt = ++n)
         }
         override suspend fun perform(move: Move, screen: Screen) {
             if (screen.targetOf(move)?.id == 17) presses++
         }
-        override suspend fun fingerprint(): Int = capture(false).fingerprint
+        override suspend fun fingerprint(): Int = capture().fingerprint
         override suspend fun waitQuiet() = Unit
         override suspend fun installedApps() = listOf(AppMatch.App("Camera", "camera"))
     }

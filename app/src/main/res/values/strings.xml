@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SpaceJump</string>
+    <string name="app_name">SpaceJump Private</string>
     <string name="channel_name">Voice session</string>
     <string name="results_channel">Task results</string>
     <string name="notification_text">Listening. Say what to do on your phone.</string>

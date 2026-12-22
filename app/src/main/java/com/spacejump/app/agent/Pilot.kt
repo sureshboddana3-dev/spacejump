@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.agent
 
 import android.os.SystemClock
@@ -90,8 +92,6 @@ class Pilot(
         const val MAX_HIDDEN_ROUNDS = 2
         /** After typing with submit, how long to wait for the results before looking again. */
         const val SUBMIT_WAIT_MS = 2000L
-        /** With fewer named elements than this, the model gets a screenshot too. */
-        const val IMAGE_MIN_NAMED = 4
         const val MAX_APPS_SHOWN = 8
         const val NOTHING_CHANGED = "but nothing changed on screen"
         /** How long a sensitive step waits for the user's yes before it is dropped. */
@@ -135,8 +135,6 @@ class Pilot(
         var fast: FastPath.Ask? = null
         /** The app a longer request ends with, opened before the model is asked. */
         var leadApp: String? = null
-        /** The model asked to see the screen: the next screen goes with a screenshot. */
-        var wantLook = false
         /** Rounds in a row that changed nothing. */
         var stuckRounds = 0
         /** The user said "no": the next sentence fixes this task, even a little later. */
@@ -741,7 +739,7 @@ class Pilot(
         replaceJob {
             show(AgentStatus(Phase.ACTING, move.label, heard))
             try {
-                phone.perform(move, phone.capture(includeImage = false))
+                phone.perform(move, phone.capture())
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -757,9 +755,9 @@ class Pilot(
         show(AgentStatus(Phase.ACTING, "Closing apps", heard))
         var result = "Went home"
         try {
-            phone.perform(Move.Recents, phone.capture(includeImage = false))
+            phone.perform(Move.Recents, phone.capture())
             phone.waitQuiet()
-            val recents = phone.capture(includeImage = false)
+            val recents = phone.capture()
             val clear = RecentsScreen.clearAll(recents)
             if (clear != null) {
                 val tap = Move.Tap(clear.id)
@@ -775,7 +773,7 @@ class Pilot(
                 log("Swiped away $closed app cards")
                 if (closed > 0) result = "Closed $closed apps"
             }
-            phone.perform(Move.Home, phone.capture(includeImage = false))
+            phone.perform(Move.Home, phone.capture())
             val line = if (result.startsWith("Closed")) "$result." else "I couldn't close the apps on this phone, so I only went home."
             say(line)
             quickDone(if (result.startsWith("Closed")) "Yes. $line" else "No. $line")
@@ -983,13 +981,11 @@ class Pilot(
             val began = now()
             phone.waitQuiet()
             val settled = now()
-            var screen = phone.capture(includeImage = false)
+            val screen = phone.capture()
             val speaking = !m.final
-            // The picture comes first: on an app that hides its views it's the only way to tell its pages apart.
-            if (wantsImage(screen, m)) phone.shot()?.let { (jpeg, look) -> screen = screen.withImage(jpeg, look) }
             screen.hiddenNote?.takeIf { it != lastHiddenNote }?.let {
                 lastHiddenNote = it
-                log("Screen shows little to accessibility: $it" + (screen.jpeg?.let { j -> "; screenshot ${j.size / 1024} KB" } ?: ""))
+                log("Screen shows little to accessibility: $it")
             }
             val last = lastScreen
             if (last != null && !speaking) {
@@ -1005,8 +1001,6 @@ class Pilot(
                     m.stuckRounds = 0
                 }
             }
-            // A step that changed nothing: this round looks at the picture too.
-            if (stuck > 0 && screen.jpeg == null) phone.shot()?.let { (jpeg, look) -> screen = screen.withImage(jpeg, look) }
             hidden = if (screen.namedCount < 2) hidden + 1 else 0
             if (hidden >= MAX_HIDDEN_ROUNDS && !speaking) {
                 throw HandBack("This screen is hidden from me, so please carry on yourself. Tell me when you're done.")
@@ -1032,7 +1026,7 @@ class Pilot(
             totalRounds++
             if (speaking) earlyRounds++
             show(AgentStatus(Phase.THINKING, "Thinking", m.hearing))
-            lastScreen = screen.withImage(null)
+            lastScreen = screen
             lastHistory = m.history.size
             val timing = Timing(rounds, settled - began, read - settled, read)
             val historyAt = m.history.size
@@ -1043,7 +1037,7 @@ class Pilot(
                 // A round that only waited or answered isn't a circle: the stuck check covers those.
                 if (did.isNotEmpty()) {
                     val seen = fromHere.firstOrNull { it.first.samePlace(screen) }
-                    if (seen != null) seen.second.add(did) else fromHere.add(screen.withImage(null) to mutableListOf(did))
+                    if (seen != null) seen.second.add(did) else fromHere.add(screen to mutableListOf(did))
                 }
             }
             when (end) {
@@ -1074,7 +1068,7 @@ class Pilot(
         val apps = appList ?: phone.installedApps().also { appList = it }
         val found = AppMatch.find(name, apps) as? AppMatch.Result.Found ?: return
         val screen = try {
-            phone.capture(includeImage = false)
+            phone.capture()
         } catch (e: PhoneException) {
             return
         }
@@ -1106,7 +1100,7 @@ class Pilot(
         log("Quick: ${MoveCodec.encode(move)}")
         show(AgentStatus(Phase.ACTING, move.label, m.hearing))
         val screen = try {
-            phone.capture(includeImage = false)
+            phone.capture()
         } catch (e: PhoneException) {
             return false
         }
@@ -1138,25 +1132,6 @@ class Pilot(
     private fun acts(move: Move) = when (move) {
         is Move.Pause, is Move.Talk -> false
         else -> true
-    }
-
-    /** A screenshot only helps when the element list says little, or something just went wrong. */
-    /**
-     * A screenshot makes a step several times slower (your logs: 1 s with text only, 4 to 9.6 s
-     * with a picture), so it goes only when the element list can't carry the step: the model asked
-     * to look, the screen names fewer than [IMAGE_MIN_NAMED] things, the keyboard is up but no text
-     * box is listed, or the last step failed or changed nothing.
-     */
-    private fun wantsImage(screen: Screen, m: Mission): Boolean {
-        if (m.wantLook) {
-            m.wantLook = false
-            return true
-        }
-        if (screen.namedCount < IMAGE_MIN_NAMED) return true
-        if (screen.keyboard && screen.elements.none { it.editable }) return true
-        val last = m.history.lastOrNull()?.second ?: return false
-        return last.startsWith("failed") || last.startsWith("refused") || last.contains(NOTHING_CHANGED) ||
-            last.startsWith("not accepted yet")
     }
 
     private val appWords = setOf("app", "apps", "application", "applications", "game", "games", "installed")
@@ -1276,10 +1251,6 @@ class Pilot(
                             }
                         }
                         is Move.YourTurn -> throw HandBack(Replies.clean(move.text))
-                        Move.Look -> {
-                            m.wantLook = true
-                            break
-                        }
                         is Move.Remember -> learn(m, move)
                         is Move.Forget -> forget(m, move)
                         else -> {
@@ -1287,7 +1258,7 @@ class Pilot(
                             var base = screen
                             if (touched && dependsOnLayout(move)) {
                                 val fresh = try {
-                                    phone.capture(includeImage = false)
+                                    phone.capture()
                                 } catch (e: PhoneException) {
                                     null
                                 } ?: break
@@ -1358,11 +1329,10 @@ class Pilot(
     private suspend fun unchanged(before: Screen): Boolean {
         phone.waitQuiet()
         var after = try {
-            phone.capture(includeImage = false)
+            phone.capture()
         } catch (e: PhoneException) {
             return false
         }
-        if (before.look != null) phone.shot()?.let { (_, look) -> after = after.withImage(null, look) }
         return after.samePlace(before)
     }
 

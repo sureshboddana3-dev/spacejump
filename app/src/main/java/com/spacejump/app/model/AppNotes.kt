@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.model
 
 /**
@@ -15,13 +17,13 @@ object AppNotes {
             "The home screen's search bar is near the top and reads like \"Search for ...\"; tapping it opens a separate search page whose box takes the typing. " +
                 "Results list restaurants and dishes; open a restaurant, then tap ADD next to the dish. A sheet for size or add-ons may open: pick the plain option and confirm. " +
                 "A \"View Cart\" bar then shows at the bottom. Close offer pop-ups with their X or Back. Payment and placing the order are the user's step: use your_turn there. " +
-                "Swiggy shows little to accessibility, so use the screenshot and tap by position when the elements don't show the button.",
+                "Swiggy shows little to accessibility, so work from the elements it does show and tap by id; when a button never shows, hand the step back with your_turn.",
         ),
         Note(
             "Zomato", setOf("com.application.zomato"), setOf("zomato", "blinkit"),
             "Search sits near the top of the home screen (\"Restaurant name or a dish...\") and opens a search page. Open a restaurant, tap ADD on the dish, " +
                 "handle a customisation sheet if it opens, then \"View cart\" shows at the bottom. Promo pop-ups close with their X. Payment and ordering are the user's step: use your_turn. " +
-                "Zomato shows little to accessibility, so use the screenshot and tap by position when needed.",
+                "Zomato shows little to accessibility, so work from the elements it does show and tap by id; when a button never shows, hand the step back with your_turn.",
         ),
         Note(
             "YouTube", setOf("com.google.android.youtube"), setOf("youtube", "shorts", "reel", "reels"),

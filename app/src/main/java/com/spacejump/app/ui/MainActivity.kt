@@ -1,3 +1,5 @@
+// Changed for the private build of SpaceJump (2026-12-22): no screenshot, no image in any
+// request, one allowed host. See MODIFICATIONS.md.
 package com.spacejump.app.ui
 
 import android.Manifest
@@ -252,9 +254,7 @@ class MainActivity : AppCompatActivity() {
             setupDetail.text = "Next: ${missing.first()}"
         }
 
-        val backup = settings.fallbackModel
-        modelsLine.text = Names.model(settings.primaryModel) +
-            if (backup.isNotBlank() && backup != settings.primaryModel) "  ·  backup ${Names.model(backup)}" else ""
+        modelsLine.text = Names.model(settings.brainModel)
     }
 
     private fun renderTimeline(steps: List<Pair<String, String>>) {

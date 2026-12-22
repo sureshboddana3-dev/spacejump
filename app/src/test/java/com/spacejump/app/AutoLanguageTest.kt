@@ -51,7 +51,7 @@ class AutoLanguageTest {
     }
 
     @Test fun theAiSeesHowTeluguLettersSound() {
-        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, jpeg = null, takenAt = 1L)
+        val screen = Screen(1000, 2000, emptyList(), "", "", keyboard = false, takenAt = 1L)
         assertTrue(Brief.user(PlanRequest("హలో యు దేర్", false, emptyList(), screen)).contains("GOAL IN LATIN LETTERS: haloo yu deer"))
         assertFalse(Brief.user(PlanRequest("hello there", false, emptyList(), screen)).contains("LATIN LETTERS"))
     }
@@ -66,9 +66,9 @@ class AutoLanguageTest {
             }
         }
         val phone = object : PhoneControl {
-            override suspend fun capture(includeImage: Boolean): Screen {
+            override suspend fun capture(): Screen {
                 val els = (1..15).map { Element(it, "text", "Line $it", "", 0, it * 100, 1000, it * 100 + 90, editable = false, toggle = false) }
-                return Screen(1000, 2000, els, "Notes", "com.example.notes", keyboard = false, jpeg = null, takenAt = System.nanoTime())
+                return Screen(1000, 2000, els, "Notes", "com.example.notes", keyboard = false, takenAt = System.nanoTime())
             }
             override suspend fun perform(move: Move, screen: Screen) = Unit
             override suspend fun fingerprint(): Int = 1
