@@ -13,6 +13,8 @@ object Utterance {
         "to", "for", "in", "into", "on", "onto", "at", "of", "with", "from", "about", "by", "near", "like",
         // joining words
         "and", "or", "but", "then", "so", "also", "plus", "minus", "times",
+        // Telugu quoting word: "nenu vastunnanu ani" still needs "type cheyyi".
+        "అని", "ani",
         // actions that need a target
         "open", "launch", "start", "search", "find", "play", "show", "call", "message", "text", "send",
         "type", "write", "book", "check", "set", "add", "split", "go", "put", "turn", "switch", "tell", "what",

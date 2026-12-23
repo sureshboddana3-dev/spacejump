@@ -28,6 +28,7 @@ object Typing {
         "phone", "mobile", "number", "no", "email", "mail", "reference", "ref", "customer", "roll", "reg",
         "registration", "account", "aadhaar", "aadhar", "pan", "code", "field", "box", "column", "is", "=",
     )
+    private val boxWords = setOf("field", "box", "column", "bar")
     /** Requests that only look like typing: they send or search, and the model handles them. */
     private val notTyping = setOf(
         "message", "messages", "send", "search", "mail", "comment", "post", "reply", "tweet", "status",
@@ -42,7 +43,7 @@ object Typing {
     fun parse(goal: String): Ask? {
         val all = Words.of(goal)
         if (all.isEmpty()) return null
-        if (Telugu.has(goal)) telugu(goal)?.let { return it }
+        if (Telugu.has(goal)) return telugu(goal)
         val at = all.indexOfFirst { it in verbs }
         if (at < 0) return null
         val before = all.take(at)
@@ -68,7 +69,8 @@ object Typing {
         val before = loose.take(at).filter { it !in leadWords }
         val after = loose.drop(at + 1).filter { it !in leadWords }
         // The verb is last, or the words after it are the value ("type cheyyi 45812").
-        return build(if (before.isNotEmpty()) before else after)
+        // Words here are rough Latin spellings, so only a number is safe to type from them.
+        return build(if (before.isNotEmpty()) before else after)?.takeIf { a -> !Telugu.has(goal) || a.text.any { it.isDigit() } }
     }
 
     private fun build(words: List<String>): Ask? {
@@ -77,7 +79,10 @@ object Typing {
         // A field named at the end: "... in the employee id field".
         var field: String? = null
         val at = rest.indexOfLast { it == "in" || it == "into" || it == "on" || it == "inside" }
-        if (at > 0 && at < rest.lastIndex) {
+        // Only when what follows really names a box: "I am on the way" is all text.
+        if (at > 0 && at < rest.lastIndex &&
+            rest.drop(at + 1).let { tail -> tail.all { it in fieldWords || it in boxWords } || tail.last() in boxWords }
+        ) {
             field = rest.drop(at + 1).joinToString(" ")
             rest = rest.take(at)
         }
@@ -98,8 +103,8 @@ object Typing {
         }
         val text = rest.joinToString(" ").trim()
         if (text.isEmpty()) return null
-        // A long sentence after the verb is a request, not a value, unless it is a field's value.
-        if (Words.of(text).size > 4 && text.none { it.isDigit() } && field == null) return null
+        // Only identifiers and single words skip the model. Sentences go to it, which keeps them whole.
+        if (text.none { it.isDigit() } && Words.of(text).size > 1) return null
         if (Words.of(text).any { it in notTyping }) return null
         return Ask(text, field)
     }

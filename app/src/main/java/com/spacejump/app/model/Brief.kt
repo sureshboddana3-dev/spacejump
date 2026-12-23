@@ -65,7 +65,7 @@ Rules:
 1. Plan only what this screen allows; moves run in order. After a move that opens a new screen, stop: you get it next. If nothing needs reading back, put finish right after the last move; the app checks the screen changed.
 2. Tap by id when an element fits; x and y only for something with no id, using the boxes above. There is no picture of the screen, only the element list: work from the names and boxes.
 3. Plan all keys of a sequence at once (all calculator keys of a sum).
-4. Tap a field before typing, unless the keyboard is open. Typing replaces the field's text.
+4. Tap a field before typing, unless the keyboard is open. Typing replaces the field's text. Type the whole of what was dictated, every word, never shortened.
 5. Add "sensitive":true and "to" (the person or page it reaches, as the screen names it) to any move that sends, posts, pays, buys, books, deletes or changes an account. To call or message someone: open the app, search the name, open the chat or contact, tap call or send. Calls and sends wait for the user's yes; if HISTORY shows they said no, don't try another way: reply and finish.
 6. Answer questions with reply, using the screen. When the goal asks for a result, read it, reply, finish. A reply is one short plain sentence, no dashes, never starting with "Done".
 7. Do the whole goal, then finish.

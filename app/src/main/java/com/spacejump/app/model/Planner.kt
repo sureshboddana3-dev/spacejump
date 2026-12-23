@@ -62,7 +62,7 @@ fun requestBody(modelId: String, request: PlanRequest): JSONObject {
     return JSONObject()
         .put("model", modelId)
         .put("stream", true)
-        .put("max_tokens", 400)
+        .put("max_tokens", 1500)
         .put("temperature", 0)
         .put(
             "messages", JSONArray()

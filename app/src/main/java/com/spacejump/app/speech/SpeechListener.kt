@@ -44,6 +44,8 @@ class SpeechListener(
         const val RESTART_MS = 50L
         /** How long the words may stay the same before the sentence is taken as finished. */
         const val SENTENCE_GAP_MS = 800L
+        /** Longer for dictation: people pause to think in the middle of a message. */
+        const val DICTATION_GAP_MS = 2000L
         /** Never switch language twice in quick succession: one sentence is enough to know. */
         const val FLIP_EVERY_MS = 2500L
         /** The language Auto last heard a sentence in. */
@@ -385,7 +387,7 @@ class SpeechListener(
                 if (text != lastPartial) {
                     lastPartial = text
                     handler.removeCallbacks(endSentence)
-                    handler.postDelayed(endSentence, SENTENCE_GAP_MS)
+                    handler.postDelayed(endSentence, if (Dictation.likely(text)) DICTATION_GAP_MS else SENTENCE_GAP_MS)
                 }
             }
         }
