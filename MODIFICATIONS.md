@@ -121,3 +121,11 @@ Changed: `app/build.gradle.kts`, `.github/workflows/build-apk.yml`,
 `app/src/main/java/com/spacejump/app/ui/MainActivity.kt`,
 and the unit tests that follow these changes (`FreeBrainTest.kt`, `KeyTest.kt`, `ReplayTest.kt`,
 `Test14ReplayTest.kt`, and the `capture(includeImage)` fakes in the remaining tests).
+
+## Listening and speed (2026-12-22)
+
+- The phone's Google recognizer is the default. **Audio goes to Google to be turned into text.** The
+  on-device models are used only when switched on in Settings.
+- In Auto, silence no longer changes the listening language; only speech that came through empty does.
+- The recognizer reads the microphone itself (no piped echo-cancelled audio).
+- A sentence ends after 0.8 s of no new words (was 1.5 s), and the spoken "I'm listening" is gone.

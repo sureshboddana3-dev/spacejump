@@ -231,10 +231,9 @@ class SettingsActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Download on-device speech?")
             .setMessage(
-                "Jarvis will hear you with free models that run on this phone, in English and Telugu. " +
-                    "If you also save a Google AI Studio key, Gemini hears each command too. " +
-                    "It's a one-time download of about $mb MB, best on Wi-Fi. " +
-                    "Until it finishes, the phone's own recognizer is used."
+                "Optional. Jarvis normally uses the phone's Google recognizer, which is quicker to start " +
+                    "and usually more accurate. These models keep your voice on this phone. " +
+                    "It's a one-time download of about $mb MB, best on Wi-Fi."
             )
             .setPositiveButton("Download") { _, _ ->
                 SpeechModels.download(this, settings.language)

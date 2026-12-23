@@ -299,7 +299,7 @@ class SpaceJumpService : AccessibilityService() {
                 "Listening with the on-device speech models: " +
                     listOfNotNull(SttEngine.englishEntry(this)?.label, SttEngine.teluguEntry(this)?.label).joinToString(" and ")
             } else {
-                "Listening with the phone's recognizer. Download the on-device speech models in Settings to use them instead"
+                "Listening with the phone's recognizer (Google). Audio goes to Google to be turned into text"
             }
         )
         if (useModels) {
@@ -308,14 +308,9 @@ class SpaceJumpService : AccessibilityService() {
         // Telugu asked for but not hearable: one plain line, spoken once, instead of failing quietly.
         val wantsTelugu = SpeechModels.wantsTelugu(settings.language)
         val teluguReady = SpeechModels.teluguReady(this)
-        if (wantsTelugu && !teluguReady) {
-            val why = if (useModels) {
-                "The Telugu speech model isn't on this phone yet, so I can only hear English. " +
-                    "Settings, On-device speech, downloads it (about 137 MB)."
-            } else {
-                "Telugu: the phone's own recognizer may not hear it. In Settings, On-device speech, " +
-                    "download the English and Telugu models so Jarvis hears Telugu on the phone."
-            }
+        if (useModels && wantsTelugu && !teluguReady) {
+            val why = "The Telugu speech model isn't on this phone yet, so I can only hear English. " +
+                "Settings, On-device speech, downloads it (about 137 MB)."
             SessionBus.add(why)
             if (!teluguWarned) {
                 teluguWarned = true
@@ -412,7 +407,6 @@ class SpaceJumpService : AccessibilityService() {
             }
         }
 
-        voice.say("I'm listening.")
         SessionBus.running.value = true
         SessionBus.add("Session started with ${main.name}")
         SessionBus.add("Key: Google AI Studio ${ApiKeys.describe(key, ApiKeys.Kind.GOOGLE)}")

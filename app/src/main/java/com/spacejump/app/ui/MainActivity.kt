@@ -28,8 +28,6 @@ import com.spacejump.app.agent.Diagnostics
 import com.spacejump.app.agent.Phase
 import com.spacejump.app.data.AppSettings
 import com.spacejump.app.data.SecretStore
-import com.spacejump.app.stt.SpeechModels
-import com.spacejump.app.stt.SttPrefs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.spacejump.app.service.SessionBus
 import com.spacejump.app.service.SpaceJumpService
@@ -161,35 +159,7 @@ class MainActivity : AppCompatActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
-        if (offerSpeech()) return
         start()
-    }
-
-    /**
-     * The first time Talk is tapped without the on-device speech models, offer them once.
-     * True when the offer is showing; the session starts when it's answered.
-     */
-    private fun offerSpeech(): Boolean {
-        val prefs = SttPrefs(this)
-        val mb = SpeechModels.missingMb(this, settings.language)
-        if (prefs.offered || mb == 0 || SpeechModels.downloading) return false
-        prefs.offered = true
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Hear you better, on this phone?")
-            .setMessage(
-                "Jarvis can listen with free speech models that run on your phone, in English and Telugu. " +
-                    "It's a one-time download of about $mb MB, best on Wi-Fi. Until it finishes, " +
-                    "the phone's own recognizer is used. You can do this later in Settings."
-            )
-            .setPositiveButton("Download") { _, _ ->
-                SpeechModels.download(this, settings.language)
-                Toast.makeText(this, "Downloading speech models. Settings shows the progress.", Toast.LENGTH_LONG).show()
-                start()
-            }
-            .setNegativeButton("Not now") { _, _ -> start() }
-            .setCancelable(false)
-            .show()
-        return true
     }
 
     /** A typed command does the same as saying it. It starts a session when none is running. */

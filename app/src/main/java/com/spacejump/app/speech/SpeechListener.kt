@@ -43,7 +43,7 @@ class SpeechListener(
         const val VOICE_EVERY_MS = 700L
         const val RESTART_MS = 50L
         /** How long the words may stay the same before the sentence is taken as finished. */
-        const val SENTENCE_GAP_MS = 1500L
+        const val SENTENCE_GAP_MS = 800L
         /** Never switch language twice in quick succession: one sentence is enough to know. */
         const val FLIP_EVERY_MS = 2500L
         /** The language Auto last heard a sentence in. */
@@ -81,7 +81,14 @@ class SpeechListener(
     private var restartTask: Runnable? = null
     private var unreadRounds = 0
     private var nativeInput: NativeEchoInput? = null
-    private var fallback = false
+    /**
+     * The phone's recognizer reads the microphone itself. Feeding it our own echo-filtered audio
+     * cost whole sentences on recognizers that ignore it; Jarvis's own voice is still filtered
+     * out by its words.
+     */
+    private var fallback = true
+    /** A voice started in this listening round. Silence says nothing about the language. */
+    private var voiceInRound = false
     private val watchdog = Runnable {
         if (running && nativeInput != null) fallbackToMic("recognizer response timed out")
     }
@@ -284,8 +291,17 @@ class SpeechListener(
         recognizer?.destroy()
         val offline = mode == ListenMode.Mode.OFFLINE && offlineAvailable() &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-        recognizer = (if (offline) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context))
+        recognizer = (if (offline) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else onlineRecognizer())
             .also { it.setRecognitionListener(listener(generation)) }
+    }
+
+    /** Google's recognizer when the phone has it: some makers' own one has no Telugu. */
+    private fun onlineRecognizer(): SpeechRecognizer {
+        val services = context.packageManager
+            .queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)
+            .map { it.serviceInfo.packageName to it.serviceInfo.name }
+        val google = ListenRules.preferred(services) ?: return SpeechRecognizer.createSpeechRecognizer(context)
+        return SpeechRecognizer.createSpeechRecognizer(context, android.content.ComponentName(google.first, google.second))
     }
 
     private fun listen() {
@@ -302,11 +318,12 @@ class SpeechListener(
                 putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
             }
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
             val lang = currentLanguage()
             if (lang.isNotBlank()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
         }
         heardInSentence = false
+        voiceInRound = false
         lastPartial = ""
         prepareInput(intent)
         try {
@@ -345,7 +362,11 @@ class SpeechListener(
     private fun listener(id: Long) = object : RecognitionListener {
         private fun current() = running && id == generation
         override fun onReadyForSpeech(params: Bundle?) = Unit
-        override fun onBeginningOfSpeech() { if (current()) voice() }
+        override fun onBeginningOfSpeech() {
+            if (!current()) return
+            voiceInRound = true
+            voice()
+        }
 
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -383,7 +404,7 @@ class SpeechListener(
             } else if (text.isNotBlank() || heardInSentence) {
                 onFinal(text, guesses.map { it.trim() }.filter { it.isNotEmpty() && it != text }.take(3))
                 followLanguage(text)
-            } else {
+            } else if (ListenRules.countsAsUnheard(voiceInRound, speaking != null)) {
                 // The recognizer finished with no words at all.
                 emptyInLanguage++
                 if (emptyInLanguage >= 2 && flipLanguage("Nothing heard in this language")) {
@@ -415,8 +436,8 @@ class SpeechListener(
                 if (currentLanguage() == SpeechLanguage.TELUGU) {
                     if (language == SpeechLanguage.AUTO) autoLanguage = SpeechLanguage.ENGLISH_INDIA
                     onProblem(
-                        "This phone's speech recognizer can't hear Telugu. In Settings, open On-device speech " +
-                            "and download the Telugu model (about 137 MB) so Jarvis hears Telugu on the phone."
+                        "This phone's speech recognizer can't hear Telugu. Update the Google app, then add Telugu " +
+                            "in the phone's voice input languages."
                     )
                     restart(RESTART_MS, recreate = true)
                     return
@@ -426,7 +447,8 @@ class SpeechListener(
                 onNote("Speech recognizer error $error, listening again")
             }
             if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) &&
-                !heardInSentence && flipLanguage("Nothing heard in this language")
+                !heardInSentence && ListenRules.countsAsUnheard(voiceInRound, speaking != null) &&
+                ++emptyInLanguage >= 2 && flipLanguage("Nothing heard in this language")
             ) {
                 restart(RESTART_MS, recreate = true)
                 return

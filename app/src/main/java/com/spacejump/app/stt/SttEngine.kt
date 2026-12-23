@@ -137,10 +137,10 @@ object SttEngine {
 class SttPrefs(context: Context) {
     private val prefs = context.getSharedPreferences("stt_test", Context.MODE_PRIVATE)
 
-    /** Sessions listen with the downloaded models instead of the phone's recognizer (the default once they're on the phone). */
+    /** Sessions listen with the downloaded models instead of the phone's recognizer (only when the user switches them on). */
     var useModels: Boolean
-        get() = prefs.getBoolean("use_models", true)
-        set(value) = prefs.edit().putBoolean("use_models", value).apply()
+        get() = prefs.getBoolean("use_models_chosen", false)
+        set(value) = prefs.edit().putBoolean("use_models_chosen", value).apply()
 
     var englishModel: String
         get() = prefs.getString("english_model", ModelCatalog.ENGLISH_BASE.id) ?: ModelCatalog.ENGLISH_BASE.id
