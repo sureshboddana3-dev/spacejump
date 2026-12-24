@@ -1059,6 +1059,15 @@ class Pilot(
                     if (seen != null) seen.second.add(did) else fromHere.add(screen to mutableListOf(did))
                 }
             }
+            // A one-move request is over as soon as its move has worked.
+            if (!speaking && end != RoundEnd.FINISHED && m.goalSteps.isEmpty()) {
+                val last = m.history.drop(historyAt).lastOrNull { acts(it.first) }
+                if (last != null && last.second.startsWith("ok") && OneMove.finishes(m.hearing, last.first)) {
+                    log("Done in one move, so not asking the model again")
+                    m.note = "Done"
+                    return
+                }
+            }
             when (end) {
                 RoundEnd.FINISHED -> return
                 RoundEnd.STEP_DONE -> {
@@ -1193,7 +1202,11 @@ class Pilot(
         } catch (e: PhoneException) {
             return false
         }
-        val target = ScreenTap.find(ask.name, screen.elements) ?: return false
+        val target = ScreenTap.find(ask.name, screen.elements)
+        if (target == null) {
+            log("Quick tap: no single control called \"${ask.name}\", asking the model")
+            return false
+        }
         log("Quick: tapping \"${target.name.take(40)}\"")
         if (!carryOut(Move.Tap(target.id), m, screen, budget)) return false
         m.fast = null
