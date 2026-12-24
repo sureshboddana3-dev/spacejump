@@ -1062,7 +1062,7 @@ class Pilot(
             // A one-move request is over as soon as its move has worked.
             if (!speaking && end != RoundEnd.FINISHED && m.goalSteps.isEmpty()) {
                 val last = m.history.drop(historyAt).lastOrNull { acts(it.first) }
-                if (last != null && last.second.startsWith("ok") && OneMove.finishes(m.hearing, last.first)) {
+                if (last != null && last.second.startsWith("ok") && OneMove.finishes(m.hearing, last.first) && !unchanged(screen)) {
                     log("Done in one move, so not asking the model again")
                     m.note = "Done"
                     return
