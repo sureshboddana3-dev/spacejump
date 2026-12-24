@@ -127,7 +127,7 @@ class ScreenReader(private val screen: Rect) {
     private fun clean(s: CharSequence?): String = s?.toString()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
 
     companion object {
-        const val LIMIT = 100
+        const val LIMIT = 160
         const val MIN_SIZE = 8
         const val MAX_NAME = 120
     }

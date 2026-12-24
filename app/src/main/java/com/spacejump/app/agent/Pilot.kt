@@ -136,6 +136,7 @@ class Pilot(
         var fast: FastPath.Ask? = null
         /** A plain "type X in Y": typed without the model, so an ordinary ID is never refused. */
         var typeAsk: Typing.Ask? = null
+        var tapAsk: ScreenTap.Ask? = null
         /** The app a longer request ends with, opened before the model is asked. */
         var leadApp: String? = null
         /** Rounds in a row that changed nothing. */
@@ -353,6 +354,7 @@ class Pilot(
                 // A fresh "open X and search for Y" that started early can still take the quick path.
                 val fresh = bound.earlier.isEmpty() && bound.history.all { it.first is Move.Launch }
                 val ask = if (fresh) FastPath.parse(said) else null
+                if (fresh && running == null) bound.tapAsk = ScreenTap.parse(said)
                 if (ask != null) {
                     bound.fast = ask
                     start(bound)
@@ -597,6 +599,7 @@ class Pilot(
         target.askOnly = final && idle && (question || followsQuestion)
         target.fast = if (final && idle && !target.askOnly) FastPath.parse(heard) else null
         target.typeAsk = if (final && idle && !target.askOnly && target.fast == null) Typing.parse(heard) else null
+        target.tapAsk = if (final && idle && !target.askOnly && target.typeAsk == null) ScreenTap.parse(heard) else null
         target.leadApp = if (final && idle && !target.askOnly && target.fast == null && target.history.isEmpty()) {
             FastPath.leadApp(heard)
         } else {
@@ -964,6 +967,10 @@ class Pilot(
             m.typeAsk = null
             if (quickType(m, ask, budget)) return
         }
+        m.tapAsk?.let { ask ->
+            m.tapAsk = null
+            if (quickTap(m, ask, budget)) return
+        }
         m.fast?.let { ask ->
             m.fast = null
             if (quickPath(m, ask, budget)) return
@@ -1171,6 +1178,27 @@ class Pilot(
         val move = Move.Launch(found.app.label)
         log("Quick: opening ${found.app.label} first")
         carryOut(move, m, screen, budget)
+    }
+
+    /** "Tap X" for a control that is plainly on the screen. False hands over to the usual path. */
+    private suspend fun quickTap(m: Mission, ask: ScreenTap.Ask, budget: Budget): Boolean {
+        if (ask.opens) {
+            // "Open WhatsApp" means the app, even if some button here carries its name.
+            val apps = appList ?: phone.installedApps().also { appList = it }
+            if (AppMatch.find(ask.name, apps) !is AppMatch.Result.None) return false
+        }
+        phone.waitQuiet()
+        val screen = try {
+            phone.capture()
+        } catch (e: PhoneException) {
+            return false
+        }
+        val target = ScreenTap.find(ask.name, screen.elements) ?: return false
+        log("Quick: tapping \"${target.name.take(40)}\"")
+        if (!carryOut(Move.Tap(target.id), m, screen, budget)) return false
+        m.fast = null
+        m.note = "Tapped ${target.name.take(40)}"
+        return true
     }
 
     /** "Open X" or "search for Y on X" without the model. False when it didn't work, so the model takes over. */
